@@ -98,6 +98,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-11-06 — PokerStars Web description uses lead developer, 12+ years, and moved the codebase.
 
+2026-11-06 — Background is a softened fern-path photo, graded into the cream-to-leaf palette and centered.
+
 2026-11-20 — The nav curl is the open stem wound on one canvas into a smooth round head, with the tail on the top of the page and the head 4px lower, and it unwraps into the legacy stem.
 
 2026-11-04 — Flash video keeps its picture ratio, and the desktop player is larger before fullscreen.
