@@ -156,6 +156,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-07 — Reopening the nav runs that bar morph backwards, twice as fast, while the head is still shut.
 
+2026-11-06 — Background is a softened fern-path photo, graded into the cream-to-leaf palette and centered.
+
 ---
 
 ## Migration record
