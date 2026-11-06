@@ -178,6 +178,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-16 — A thumbnail row blooms once a quarter of it is in view and folds when less than a quarter is, instead of waiting for nearly its whole height.
 
+2026-11-06 — Fern background is slightly softer, and type is one step larger except the 20px Featured Projects label.
+
 ---
 
 ## Migration record
