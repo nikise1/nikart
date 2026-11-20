@@ -132,6 +132,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-11-20 — IBS icon and slides use the higher-resolution originals.
 
+2026-11-20 — Replaced the other portfolio images that have a higher-resolution original in the same framing.
+
 2026-11-20 — Pull requests run `npm run lint` and `npm run test:run` in `www-root` through the `Test` GitHub Actions workflow (#115).
 
 2026-11-20 — Article launch links show a willow leaf and a seed side by side so the two shapes can be compared.
