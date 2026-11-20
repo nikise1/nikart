@@ -134,7 +134,7 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-11-20 — Replaced the other portfolio images that have a higher-resolution original in the same framing.
 
-2026-11-20 — Slideshow frame is the smallest slide’s pixel size, and shrinks when the column is narrower.
+2026-11-20 — Next measures the smallest slide for the slideshow frame and shrinks it when the column is narrower. `data.json` stays the compiled content tree.
 
 2026-11-20 — Pull requests run `npm run lint` and `npm run test:run` in `www-root` through the `Test` GitHub Actions workflow (#115).
 
