@@ -37,6 +37,7 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-10-29 — Parked those compare records in `public/swf-compare-disabled`. `enable:` moves them back.
 
+2026-12-01 — December library radar (`docs/radar/2026-12.md`): Vitest 5.1 browser mode, vitest-plugin-rsc follow-up, vercel CLI audit monitor.
 2026-11-01 — November library radar (`docs/radar/2026-11.md`): vitest-plugin-rsc, Motion vs GSAP note, vercel CLI audit monitor.
 
 2026-11-03 — Disabled cityread, slate20, and steppingstones.
