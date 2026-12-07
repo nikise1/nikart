@@ -64,17 +64,31 @@ const STEM_STEPS = 480;
 const SPIRAL_STEPS = 700;
 const RIBBON_SAMPLES = 220;
 
-const BURGER_FADE = 0.3;
+/** The dot appears only in this last slice of the close, and is gone once the curl moves on. */
+const BURGER_GROW = 0.08;
+/** Diameter of the circle the bars separate from. */
+const BURGER_DOT = 8;
 const BAR_W = 24;
 const BAR_H = 4;
 const BAR_GAP = 3;
+/** Short of a semicircle, so the ends curve and the middle of each end stays flat. */
+const BAR_END = 1.5;
 
 const STEM_COLOR = "#4F3E2D";
+/** Leaf highlight. Each bar fades from this into the resting green or the hover brown. */
+const BURGER_LIGHT = "#D6D59D";
 const BURGER_REST = "#94B864";
 const BURGER_HOVER = "#A8682B";
 
 export interface NavFernDrawOptions {
+  /** Snaps the rollover. A number in `hover` fades between the two colours instead. */
   hovered?: boolean;
+  /** 0 is the resting green, 1 is the hover brown. */
+  hover?: number;
+}
+
+export interface BurgerHover {
+  mix: number;
 }
 
 function clamp01(value: number): number {
@@ -502,7 +516,6 @@ function headDrop(along: number, progress: number): number {
 }
 
 const CLOSED_BOUNDS = boundsOf(0);
-const EYE = navFernSpine(0).at(-1) ?? { x: 40, y: 32 };
 
 /** Clickable area of the closed spiral, from the top-left of the nav. */
 export const NAV_FERN_HIT = {
@@ -510,19 +523,129 @@ export const NAV_FERN_HIT = {
   height: Math.ceil(CLOSED_BOUNDS.maxY + 6),
 } as const;
 
-const BURGER_BARS = [0, 1, 2].map((index) => {
-  const total = BAR_H * 3 + BAR_GAP * 2;
+function circumcenter(a: Pt, b: Pt, c: Pt): Pt {
+  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+  if (d === 0) return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
   return {
-    x: EYE.x - BAR_W / 2,
-    y: EYE.y - total / 2 + index * (BAR_H + BAR_GAP),
+    x:
+      ((a.x * a.x + a.y * a.y) * (b.y - c.y) +
+        (b.x * b.x + b.y * b.y) * (c.y - a.y) +
+        (c.x * c.x + c.y * c.y) * (a.y - b.y)) /
+      d,
+    y:
+      ((a.x * a.x + a.y * a.y) * (c.x - b.x) +
+        (b.x * b.x + b.y * b.y) * (a.x - c.x) +
+        (c.x * c.x + c.y * c.y) * (b.x - a.x)) /
+      d,
+  };
+}
+
+/**
+ * Centre of the closed head. The tip winds inside that circle, so it is
+ * not the centre the bars should sit on.
+ */
+function closedHeadCenter(): Pt {
+  const spine = navFernSpine(0);
+  const length = STEM.length;
+  const turn = (2 * Math.PI) / CROZIER_K / length;
+  const start = CROZIER_LOOP;
+  const end = CROZIER_LOOP + (1 - CROZIER_LOOP) * turn * CROZIER_HOLD;
+  const at = (along: number): Pt => {
+    const index = Math.round(along * RIBBON_SAMPLES);
+    return spine[Math.min(spine.length - 1, Math.max(0, index))] ?? { x: 0, y: 0 };
+  };
+  const span = end - start;
+  return circumcenter(at(start + span * 0.2), at(start + span * 0.5), at(start + span * 0.8));
+}
+
+const HEAD_CENTER = closedHeadCenter();
+
+export interface BurgerBar {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  radius: number;
+}
+
+/** Three bars centred on the closed head, with slightly curved ends. */
+export function burgerBars(): readonly BurgerBar[] {
+  const total = BAR_H * 3 + BAR_GAP * 2;
+  const cx = Math.round(HEAD_CENTER.x);
+  const cy = Math.round(HEAD_CENTER.y);
+  return [0, 1, 2].map((index) => ({
+    x: cx - BAR_W / 2,
+    y: cy - total / 2 + index * (BAR_H + BAR_GAP),
     w: BAR_W,
     h: BAR_H,
-  };
-});
+    radius: BAR_END,
+  }));
+}
 
-/** Burger bars fade in place while the outer turn leaves the corner. */
-export function burgerLineAlpha(progress: number): number {
-  return 1 - smoothstep(progress / BURGER_FADE);
+/** Gradient along each bar: light leaf into the resting green, or the hover brown. */
+export const BURGER_FADE_COLORS = {
+  from: BURGER_LIGHT,
+  rest: BURGER_REST,
+  hover: BURGER_HOVER,
+} as const;
+
+/** 0 before the dot appears, 1 when the three bars have finished growing. */
+export function burgerReveal(progress: number): number {
+  return 1 - smoothstep(progress / BURGER_GROW);
+}
+
+/**
+ * The bars grow out of one circle at the centre. Early on, all three
+ * shapes are that circle; they then separate and stretch into the bars.
+ */
+export function burgerForms(reveal: number): readonly BurgerBar[] {
+  const finals = burgerBars();
+  const middle = finals[1];
+  if (!middle) return [];
+  const u = clamp01(reveal);
+  const appear = smoothstep(Math.min(1, u / 0.38));
+  const split = smoothstep(clamp01((u - 0.28) / 0.72));
+  const diameter = BURGER_DOT * appear;
+  const cx = middle.x + middle.w / 2;
+  const cy = middle.y + middle.h / 2;
+  return finals.map((bar) => {
+    const w = diameter + (bar.w - diameter) * split;
+    const h = diameter + (bar.h - diameter) * split;
+    const yCenter = cy + (bar.y + bar.h / 2 - cy) * split;
+    const radius = h / 2 + (bar.radius - h / 2) * split;
+    return { x: cx - w / 2, y: yCenter - h / 2, w, h, radius };
+  });
+}
+
+function mixHex(from: string, to: string, amount: number): string {
+  const start = Number.parseInt(from.slice(1), 16);
+  const end = Number.parseInt(to.slice(1), 16);
+  const t = clamp01(amount);
+  const channel = (shift: number): number => {
+    const fromChannel = (start >> shift) & 255;
+    const toChannel = (end >> shift) & 255;
+    return Math.round(fromChannel + (toChannel - fromChannel) * t);
+  };
+  const mixed = (channel(16) << 16) | (channel(8) << 8) | channel(0);
+  return `#${mixed.toString(16).padStart(6, "0").toUpperCase()}`;
+}
+
+/** End colour of each bar. 0 is resting green, 1 is the hover brown. */
+export function burgerEndColor(hover: number): string {
+  return mixHex(BURGER_REST, BURGER_HOVER, hover);
+}
+
+function burgerHoverOf(canvas: HTMLCanvasElement): BurgerHover {
+  const node = canvas as HTMLCanvasElement & { burgerHover?: BurgerHover };
+  if (!node.burgerHover) node.burgerHover = { mix: 0 };
+  return node.burgerHover;
+}
+
+function resolveHover(canvas: HTMLCanvasElement, options?: NavFernDrawOptions): number {
+  const state = burgerHoverOf(canvas);
+  if (options?.hover !== undefined) state.mix = clamp01(options.hover);
+  else if (options?.hovered !== undefined) state.mix = options.hovered ? 1 : 0;
+  return state.mix;
 }
 
 function drawExactStem(ctx: CanvasRenderingContext2D): void {
@@ -560,11 +683,19 @@ function drawLoop(ctx: CanvasRenderingContext2D, loop: readonly Pt[]): void {
   ctx.stroke();
 }
 
-function drawBurger(ctx: CanvasRenderingContext2D, alpha: number, hovered: boolean): void {
+function drawBurger(ctx: CanvasRenderingContext2D, hover: number, reveal: number): void {
   ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = hovered ? BURGER_HOVER : BURGER_REST;
-  for (const bar of BURGER_BARS) ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
+  const to = burgerEndColor(hover);
+  for (const bar of burgerForms(reveal)) {
+    if (bar.w < 0.5 || bar.h < 0.5) continue;
+    const gradient = ctx.createLinearGradient(bar.x, bar.y, bar.x + bar.w, bar.y);
+    gradient.addColorStop(0, BURGER_FADE_COLORS.from);
+    gradient.addColorStop(1, to);
+    ctx.beginPath();
+    ctx.roundRect(bar.x, bar.y, bar.w, bar.h, Math.min(bar.radius, bar.w / 2, bar.h / 2));
+    ctx.fillStyle = gradient;
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -586,13 +717,18 @@ export function drawNavFern(
   }
 
   drawLoop(ctx, navFernLoop(p));
-  const alpha = burgerLineAlpha(p);
-  if (alpha > 0) drawBurger(ctx, alpha, options?.hovered ?? false);
+  const reveal = burgerReveal(p);
+  if (reveal > 0) drawBurger(ctx, resolveHover(canvas, options), reveal);
 }
 
 /** Resting spiral only. Ignores hover once the ribbon has started to unwrap. */
-export function paintNavFernHover(canvas: HTMLCanvasElement, hovered: boolean): void {
+export function paintNavFernHover(canvas: HTMLCanvasElement, hover: number): void {
   const progress = Number(canvas.dataset.fernProgress ?? "0");
   if (!Number.isFinite(progress) || progress > 0.02) return;
-  drawNavFern(canvas, 0, { hovered });
+  drawNavFern(canvas, 0, { hover });
+}
+
+/** Rollover mix for this canvas, so a new hover fade continues from the current colour. */
+export function burgerHoverState(canvas: HTMLCanvasElement): BurgerHover {
+  return burgerHoverOf(canvas);
 }

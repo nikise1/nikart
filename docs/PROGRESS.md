@@ -148,6 +148,12 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-11-24 — The willow launch leaf takes a wider slice of the ends and draws those ends narrower, and the glow is stacked twice.
 
+2026-12-07 — Closed nav burger bars curve at the ends, fade from the light leaf colour into green or the hover brown, and sit on the centre of the round head.
+
+2026-12-07 — Closed nav bars fade in later in the curl, and the rollover fades between the resting green and the hover brown.
+
+2026-12-07 — Just before the curl stops, the nav bars grow from a dot at the centre of the head into the three bars.
+
 ---
 
 ## Migration record
