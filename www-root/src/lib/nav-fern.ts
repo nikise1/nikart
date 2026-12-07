@@ -68,8 +68,12 @@ const BURGER_FADE = 0.3;
 const BAR_W = 24;
 const BAR_H = 4;
 const BAR_GAP = 3;
+/** Short of a semicircle, so the ends curve and the middle of each end stays flat. */
+const BAR_END = 1.5;
 
 const STEM_COLOR = "#4F3E2D";
+/** Leaf highlight. Each bar fades from this into the resting green or the hover brown. */
+const BURGER_LIGHT = "#D6D59D";
 const BURGER_REST = "#94B864";
 const BURGER_HOVER = "#A8682B";
 
@@ -502,7 +506,6 @@ function headDrop(along: number, progress: number): number {
 }
 
 const CLOSED_BOUNDS = boundsOf(0);
-const EYE = navFernSpine(0).at(-1) ?? { x: 40, y: 32 };
 
 /** Clickable area of the closed spiral, from the top-left of the nav. */
 export const NAV_FERN_HIT = {
@@ -510,15 +513,71 @@ export const NAV_FERN_HIT = {
   height: Math.ceil(CLOSED_BOUNDS.maxY + 6),
 } as const;
 
-const BURGER_BARS = [0, 1, 2].map((index) => {
-  const total = BAR_H * 3 + BAR_GAP * 2;
+function circumcenter(a: Pt, b: Pt, c: Pt): Pt {
+  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+  if (d === 0) return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
   return {
-    x: EYE.x - BAR_W / 2,
-    y: EYE.y - total / 2 + index * (BAR_H + BAR_GAP),
+    x:
+      ((a.x * a.x + a.y * a.y) * (b.y - c.y) +
+        (b.x * b.x + b.y * b.y) * (c.y - a.y) +
+        (c.x * c.x + c.y * c.y) * (a.y - b.y)) /
+      d,
+    y:
+      ((a.x * a.x + a.y * a.y) * (c.x - b.x) +
+        (b.x * b.x + b.y * b.y) * (a.x - c.x) +
+        (c.x * c.x + c.y * c.y) * (b.x - a.x)) /
+      d,
+  };
+}
+
+/**
+ * Centre of the closed head. The tip winds inside that circle, so it is
+ * not the centre the bars should sit on.
+ */
+function closedHeadCenter(): Pt {
+  const spine = navFernSpine(0);
+  const length = STEM.length;
+  const turn = (2 * Math.PI) / CROZIER_K / length;
+  const start = CROZIER_LOOP;
+  const end = CROZIER_LOOP + (1 - CROZIER_LOOP) * turn * CROZIER_HOLD;
+  const at = (along: number): Pt => {
+    const index = Math.round(along * RIBBON_SAMPLES);
+    return spine[Math.min(spine.length - 1, Math.max(0, index))] ?? { x: 0, y: 0 };
+  };
+  const span = end - start;
+  return circumcenter(at(start + span * 0.2), at(start + span * 0.5), at(start + span * 0.8));
+}
+
+const HEAD_CENTER = closedHeadCenter();
+
+export interface BurgerBar {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  radius: number;
+}
+
+/** Three bars centred on the closed head, with slightly curved ends. */
+export function burgerBars(): readonly BurgerBar[] {
+  const total = BAR_H * 3 + BAR_GAP * 2;
+  const cx = Math.round(HEAD_CENTER.x);
+  const cy = Math.round(HEAD_CENTER.y);
+  return [0, 1, 2].map((index) => ({
+    x: cx - BAR_W / 2,
+    y: cy - total / 2 + index * (BAR_H + BAR_GAP),
     w: BAR_W,
     h: BAR_H,
-  };
-});
+    radius: BAR_END,
+  }));
+}
+
+/** Gradient along each bar: light leaf into the resting green, or the hover brown. */
+export const BURGER_FADE_COLORS = {
+  from: BURGER_LIGHT,
+  rest: BURGER_REST,
+  hover: BURGER_HOVER,
+} as const;
 
 /** Burger bars fade in place while the outer turn leaves the corner. */
 export function burgerLineAlpha(progress: number): number {
@@ -563,8 +622,16 @@ function drawLoop(ctx: CanvasRenderingContext2D, loop: readonly Pt[]): void {
 function drawBurger(ctx: CanvasRenderingContext2D, alpha: number, hovered: boolean): void {
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = hovered ? BURGER_HOVER : BURGER_REST;
-  for (const bar of BURGER_BARS) ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
+  const to = hovered ? BURGER_FADE_COLORS.hover : BURGER_FADE_COLORS.rest;
+  for (const bar of burgerBars()) {
+    const gradient = ctx.createLinearGradient(bar.x, bar.y, bar.x + bar.w, bar.y);
+    gradient.addColorStop(0, BURGER_FADE_COLORS.from);
+    gradient.addColorStop(1, to);
+    ctx.beginPath();
+    ctx.roundRect(bar.x, bar.y, bar.w, bar.h, bar.radius);
+    ctx.fillStyle = gradient;
+    ctx.fill();
+  }
   ctx.restore();
 }
 

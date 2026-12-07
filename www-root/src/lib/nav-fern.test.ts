@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { burgerLineAlpha, navFernLoop, navFernSpine } from "./nav-fern";
+import {
+  BURGER_FADE_COLORS,
+  burgerBars,
+  burgerLineAlpha,
+  drawNavFern,
+  navFernLoop,
+  navFernSpine,
+} from "./nav-fern";
 
 function bounds(progress: number): { maxX: number; maxY: number; minX: number; minY: number } {
   const loop = navFernLoop(progress);
@@ -125,5 +132,109 @@ describe("burgerLineAlpha", () => {
     expect(burgerLineAlpha(0.15)).toBeLessThan(1);
     expect(burgerLineAlpha(0.3)).toBe(0);
     expect(burgerLineAlpha(1)).toBe(0);
+  });
+});
+
+/** Centre of the outer turn, from headings on the constant-radius arc. */
+function outerTurnCenter(): { x: number; y: number } {
+  const spine = navFernSpine(0);
+  const radius = 1 / 0.055;
+  const centers: { x: number; y: number }[] = [];
+  for (let index = 4; index < spine.length - 4; index += 1) {
+    const prev = spine[index - 1];
+    const next = spine[index + 1];
+    const point = spine[index];
+    if (!prev || !next || !point) continue;
+    const heading = Math.atan2(next.y - prev.y, next.x - prev.x);
+    centers.push({
+      x: point.x + Math.sin(heading) * radius,
+      y: point.y - Math.cos(heading) * radius,
+    });
+  }
+  let best: { x: number; y: number; spread: number } | undefined;
+  for (let index = 0; index < centers.length - 16; index += 1) {
+    const sample = centers.slice(index, index + 16);
+    const x = sample.reduce((sum, center) => sum + center.x, 0) / sample.length;
+    const y = sample.reduce((sum, center) => sum + center.y, 0) / sample.length;
+    const spread =
+      sample.reduce((sum, center) => sum + (center.x - x) ** 2 + (center.y - y) ** 2, 0) /
+      sample.length;
+    if (!best || spread < best.spread) best = { x, y, spread };
+  }
+  if (!best) throw new Error("missing outer turn");
+  return best;
+}
+
+describe("burgerBars", () => {
+  it("curves the ends and fades from the light leaf into the state colour", () => {
+    const bars = burgerBars();
+    expect(bars).toHaveLength(3);
+    for (const bar of bars) {
+      expect(bar.radius).toBeGreaterThan(0);
+      expect(bar.radius).toBeLessThan(bar.h / 2);
+    }
+    expect(BURGER_FADE_COLORS.from).not.toBe(BURGER_FADE_COLORS.rest);
+    expect(BURGER_FADE_COLORS.from).not.toBe(BURGER_FADE_COLORS.hover);
+    expect(BURGER_FADE_COLORS.rest).not.toBe(BURGER_FADE_COLORS.hover);
+  });
+
+  it("sits on the centre of the closed circle, not the wound tip", () => {
+    const bars = burgerBars();
+    const top = bars[0];
+    const bottom = bars[2];
+    if (!top || !bottom) throw new Error("missing bars");
+    const center = {
+      x: top.x + top.w / 2,
+      y: (top.y + bottom.y + bottom.h) / 2,
+    };
+    const head = outerTurnCenter();
+    const tip = navFernSpine(0).at(-1);
+    if (!tip) throw new Error("missing tip");
+
+    expect(Math.hypot(center.x - head.x, center.y - head.y)).toBeLessThan(1.25);
+    expect(Math.hypot(tip.x - head.x, tip.y - head.y)).toBeGreaterThan(2);
+  });
+
+  it("paints a two-stop gradient into slightly rounded ends", () => {
+    const rounds: number[] = [];
+    const stops: string[] = [];
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get(_target, prop) {
+        if (prop === "createLinearGradient") {
+          return () => ({
+            addColorStop(_offset: number, color: string) {
+              stops.push(color);
+            },
+          });
+        }
+        return (...args: unknown[]) => {
+          if (prop === "roundRect") rounds.push(Number(args[4]));
+        };
+      },
+      set() {
+        return true;
+      },
+    });
+    const canvas = {
+      width: 130,
+      height: 260,
+      dataset: {},
+      getContext: () => ctx,
+    } as unknown as HTMLCanvasElement;
+
+    drawNavFern(canvas, 0);
+    expect(rounds).toEqual([1.5, 1.5, 1.5]);
+    expect(stops).toEqual([
+      BURGER_FADE_COLORS.from,
+      BURGER_FADE_COLORS.rest,
+      BURGER_FADE_COLORS.from,
+      BURGER_FADE_COLORS.rest,
+      BURGER_FADE_COLORS.from,
+      BURGER_FADE_COLORS.rest,
+    ]);
+
+    stops.length = 0;
+    drawNavFern(canvas, 0, { hovered: true });
+    expect(stops.filter((color) => color === BURGER_FADE_COLORS.hover)).toHaveLength(3);
   });
 });
