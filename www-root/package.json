@@ -52,7 +52,7 @@
     "oxlint-tsgolint": "^7.0.2006",
     "tailwindcss": "^4.3.2",
     "typescript": "^7",
-    "vercel": "^67.0.0",
+    "vercel": "^68.6.0",
     "vitest": "^5.1.2"
   },
   "engines": {
