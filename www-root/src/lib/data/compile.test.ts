@@ -106,9 +106,11 @@ describe("compilePortfolio", () => {
     const items = structuredClone(sources.items) as { id: string }[];
     const disabled = sources.disabled as { id: string; menu_positions?: unknown }[];
     const { menu_positions: _positions, ...duplicate } = structuredClone(disabled[0]!) as {
+      id: string;
       imgs?: number;
       maxW?: number;
       maxH?: number;
+      menu_positions?: unknown;
     };
     if ((duplicate.imgs ?? 0) > 0) {
       duplicate.maxW = 1;
