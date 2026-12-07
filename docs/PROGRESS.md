@@ -150,6 +150,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-07 — Closed nav burger bars curve at the ends, fade from the light leaf colour into green or the hover brown, and sit on the centre of the round head.
 
+2026-12-07 — Closed nav bars fade in later in the curl, and the rollover fades between the resting green and the hover brown.
+
 ---
 
 ## Migration record

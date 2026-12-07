@@ -1,10 +1,18 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import { NAV_FERN_HIT, paintNavFernHover } from "@/lib/nav-fern";
+import { gsap } from "@/lib/gsap";
+import { NAV_FERN_HIT, burgerHoverState, paintNavFernHover } from "@/lib/nav-fern";
 
 interface NavButtonProps {
   readonly onNavigateHome: () => void;
+}
+
+const HOVER_FADE = 0.3;
+
+function hoverFadeDuration(): number {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
+  return HOVER_FADE;
 }
 
 function paintHover(event: MouseEvent<HTMLButtonElement>, hovered: boolean): void {
@@ -12,7 +20,16 @@ function paintHover(event: MouseEvent<HTMLButtonElement>, hovered: boolean): voi
     '[data-component="NavCanvas"]',
   );
   if (!canvas) return;
-  paintNavFernHover(canvas, hovered);
+  const hover = burgerHoverState(canvas);
+  gsap.to(hover, {
+    mix: hovered ? 1 : 0,
+    duration: hoverFadeDuration(),
+    ease: "power1.out",
+    overwrite: true,
+    onUpdate: () => {
+      paintNavFernHover(canvas, hover.mix);
+    },
+  });
 }
 
 /** Hit target for the closed spiral. The spiral itself is drawn on the nav canvas. */

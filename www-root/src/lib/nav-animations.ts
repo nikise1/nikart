@@ -14,6 +14,7 @@ interface NavFernTween {
 
 interface NavCanvasElement extends HTMLCanvasElement {
   fern?: NavFernTween;
+  burgerHover?: { mix: number };
 }
 
 /** Stable tween target so a phase change can kill the fern without reverting the path. */
@@ -34,6 +35,7 @@ export function killNavTweens(scope: Element | null | undefined): void {
   const itemEls = scope.querySelectorAll(".nav-item");
 
   if (canvas?.fern) gsap.killTweensOf(canvas.fern);
+  if (canvas?.burgerHover) gsap.killTweensOf(canvas.burgerHover);
   if (canvas) gsap.killTweensOf(canvas);
   if (button) gsap.killTweensOf(button);
   if (items) gsap.killTweensOf(items);

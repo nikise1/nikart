@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BURGER_FADE_COLORS,
   burgerBars,
+  burgerEndColor,
   burgerLineAlpha,
   drawNavFern,
   navFernLoop,
@@ -126,10 +127,11 @@ describe("navFernLoop", () => {
 });
 
 describe("burgerLineAlpha", () => {
-  it("fades the bars out before the coil leaves", () => {
+  it("fades the bars in only once the head is nearly closed", () => {
     expect(burgerLineAlpha(0)).toBe(1);
-    expect(burgerLineAlpha(0.15)).toBeGreaterThan(0);
-    expect(burgerLineAlpha(0.15)).toBeLessThan(1);
+    expect(burgerLineAlpha(0.08)).toBeGreaterThan(0);
+    expect(burgerLineAlpha(0.08)).toBeLessThan(1);
+    expect(burgerLineAlpha(0.16)).toBe(0);
     expect(burgerLineAlpha(0.3)).toBe(0);
     expect(burgerLineAlpha(1)).toBe(0);
   });
@@ -236,5 +238,12 @@ describe("burgerBars", () => {
     stops.length = 0;
     drawNavFern(canvas, 0, { hovered: true });
     expect(stops.filter((color) => color === BURGER_FADE_COLORS.hover)).toHaveLength(3);
+
+    stops.length = 0;
+    drawNavFern(canvas, 0, { hover: 0.5 });
+    const midway = burgerEndColor(0.5);
+    expect(midway).not.toBe(BURGER_FADE_COLORS.rest);
+    expect(midway).not.toBe(BURGER_FADE_COLORS.hover);
+    expect(stops.filter((color) => color === midway)).toHaveLength(3);
   });
 });

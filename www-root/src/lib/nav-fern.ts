@@ -64,7 +64,8 @@ const STEM_STEPS = 480;
 const SPIRAL_STEPS = 700;
 const RIBBON_SAMPLES = 220;
 
-const BURGER_FADE = 0.3;
+/** Bars stay hidden until the head is nearly closed, then fade in. */
+const BURGER_FADE = 0.16;
 const BAR_W = 24;
 const BAR_H = 4;
 const BAR_GAP = 3;
@@ -78,7 +79,14 @@ const BURGER_REST = "#94B864";
 const BURGER_HOVER = "#A8682B";
 
 export interface NavFernDrawOptions {
+  /** Snaps the rollover. A number in `hover` fades between the two colours instead. */
   hovered?: boolean;
+  /** 0 is the resting green, 1 is the hover brown. */
+  hover?: number;
+}
+
+export interface BurgerHover {
+  mix: number;
 }
 
 function clamp01(value: number): number {
@@ -579,9 +587,40 @@ export const BURGER_FADE_COLORS = {
   hover: BURGER_HOVER,
 } as const;
 
-/** Burger bars fade in place while the outer turn leaves the corner. */
+/** Bars fade in late, once the closing head has nearly settled. */
 export function burgerLineAlpha(progress: number): number {
   return 1 - smoothstep(progress / BURGER_FADE);
+}
+
+function mixHex(from: string, to: string, amount: number): string {
+  const start = Number.parseInt(from.slice(1), 16);
+  const end = Number.parseInt(to.slice(1), 16);
+  const t = clamp01(amount);
+  const channel = (shift: number): number => {
+    const fromChannel = (start >> shift) & 255;
+    const toChannel = (end >> shift) & 255;
+    return Math.round(fromChannel + (toChannel - fromChannel) * t);
+  };
+  const mixed = (channel(16) << 16) | (channel(8) << 8) | channel(0);
+  return `#${mixed.toString(16).padStart(6, "0").toUpperCase()}`;
+}
+
+/** End colour of each bar. 0 is resting green, 1 is the hover brown. */
+export function burgerEndColor(hover: number): string {
+  return mixHex(BURGER_REST, BURGER_HOVER, hover);
+}
+
+function burgerHoverOf(canvas: HTMLCanvasElement): BurgerHover {
+  const node = canvas as HTMLCanvasElement & { burgerHover?: BurgerHover };
+  if (!node.burgerHover) node.burgerHover = { mix: 0 };
+  return node.burgerHover;
+}
+
+function resolveHover(canvas: HTMLCanvasElement, options?: NavFernDrawOptions): number {
+  const state = burgerHoverOf(canvas);
+  if (options?.hover !== undefined) state.mix = clamp01(options.hover);
+  else if (options?.hovered !== undefined) state.mix = options.hovered ? 1 : 0;
+  return state.mix;
 }
 
 function drawExactStem(ctx: CanvasRenderingContext2D): void {
@@ -619,10 +658,10 @@ function drawLoop(ctx: CanvasRenderingContext2D, loop: readonly Pt[]): void {
   ctx.stroke();
 }
 
-function drawBurger(ctx: CanvasRenderingContext2D, alpha: number, hovered: boolean): void {
+function drawBurger(ctx: CanvasRenderingContext2D, alpha: number, hover: number): void {
   ctx.save();
   ctx.globalAlpha = alpha;
-  const to = hovered ? BURGER_FADE_COLORS.hover : BURGER_FADE_COLORS.rest;
+  const to = burgerEndColor(hover);
   for (const bar of burgerBars()) {
     const gradient = ctx.createLinearGradient(bar.x, bar.y, bar.x + bar.w, bar.y);
     gradient.addColorStop(0, BURGER_FADE_COLORS.from);
@@ -654,12 +693,17 @@ export function drawNavFern(
 
   drawLoop(ctx, navFernLoop(p));
   const alpha = burgerLineAlpha(p);
-  if (alpha > 0) drawBurger(ctx, alpha, options?.hovered ?? false);
+  if (alpha > 0) drawBurger(ctx, alpha, resolveHover(canvas, options));
 }
 
 /** Resting spiral only. Ignores hover once the ribbon has started to unwrap. */
-export function paintNavFernHover(canvas: HTMLCanvasElement, hovered: boolean): void {
+export function paintNavFernHover(canvas: HTMLCanvasElement, hover: number): void {
   const progress = Number(canvas.dataset.fernProgress ?? "0");
   if (!Number.isFinite(progress) || progress > 0.02) return;
-  drawNavFern(canvas, 0, { hovered });
+  drawNavFern(canvas, 0, { hover });
+}
+
+/** Rollover mix for this canvas, so a new hover fade continues from the current colour. */
+export function burgerHoverState(canvas: HTMLCanvasElement): BurgerHover {
+  return burgerHoverOf(canvas);
 }
