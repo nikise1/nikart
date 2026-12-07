@@ -64,8 +64,10 @@ const STEM_STEPS = 480;
 const SPIRAL_STEPS = 700;
 const RIBBON_SAMPLES = 220;
 
-/** Bars stay hidden until the head is nearly closed, then fade in. */
-const BURGER_FADE = 0.16;
+/** The dot appears only in this last slice of the close, and is gone once the curl moves on. */
+const BURGER_GROW = 0.08;
+/** Diameter of the circle the bars separate from. */
+const BURGER_DOT = 8;
 const BAR_W = 24;
 const BAR_H = 4;
 const BAR_GAP = 3;
@@ -587,9 +589,32 @@ export const BURGER_FADE_COLORS = {
   hover: BURGER_HOVER,
 } as const;
 
-/** Bars fade in late, once the closing head has nearly settled. */
-export function burgerLineAlpha(progress: number): number {
-  return 1 - smoothstep(progress / BURGER_FADE);
+/** 0 before the dot appears, 1 when the three bars have finished growing. */
+export function burgerReveal(progress: number): number {
+  return 1 - smoothstep(progress / BURGER_GROW);
+}
+
+/**
+ * The bars grow out of one circle at the centre. Early on, all three
+ * shapes are that circle; they then separate and stretch into the bars.
+ */
+export function burgerForms(reveal: number): readonly BurgerBar[] {
+  const finals = burgerBars();
+  const middle = finals[1];
+  if (!middle) return [];
+  const u = clamp01(reveal);
+  const appear = smoothstep(Math.min(1, u / 0.38));
+  const split = smoothstep(clamp01((u - 0.28) / 0.72));
+  const diameter = BURGER_DOT * appear;
+  const cx = middle.x + middle.w / 2;
+  const cy = middle.y + middle.h / 2;
+  return finals.map((bar) => {
+    const w = diameter + (bar.w - diameter) * split;
+    const h = diameter + (bar.h - diameter) * split;
+    const yCenter = cy + (bar.y + bar.h / 2 - cy) * split;
+    const radius = h / 2 + (bar.radius - h / 2) * split;
+    return { x: cx - w / 2, y: yCenter - h / 2, w, h, radius };
+  });
 }
 
 function mixHex(from: string, to: string, amount: number): string {
@@ -658,16 +683,16 @@ function drawLoop(ctx: CanvasRenderingContext2D, loop: readonly Pt[]): void {
   ctx.stroke();
 }
 
-function drawBurger(ctx: CanvasRenderingContext2D, alpha: number, hover: number): void {
+function drawBurger(ctx: CanvasRenderingContext2D, hover: number, reveal: number): void {
   ctx.save();
-  ctx.globalAlpha = alpha;
   const to = burgerEndColor(hover);
-  for (const bar of burgerBars()) {
+  for (const bar of burgerForms(reveal)) {
+    if (bar.w < 0.5 || bar.h < 0.5) continue;
     const gradient = ctx.createLinearGradient(bar.x, bar.y, bar.x + bar.w, bar.y);
     gradient.addColorStop(0, BURGER_FADE_COLORS.from);
     gradient.addColorStop(1, to);
     ctx.beginPath();
-    ctx.roundRect(bar.x, bar.y, bar.w, bar.h, bar.radius);
+    ctx.roundRect(bar.x, bar.y, bar.w, bar.h, Math.min(bar.radius, bar.w / 2, bar.h / 2));
     ctx.fillStyle = gradient;
     ctx.fill();
   }
@@ -692,8 +717,8 @@ export function drawNavFern(
   }
 
   drawLoop(ctx, navFernLoop(p));
-  const alpha = burgerLineAlpha(p);
-  if (alpha > 0) drawBurger(ctx, alpha, resolveHover(canvas, options));
+  const reveal = burgerReveal(p);
+  if (reveal > 0) drawBurger(ctx, resolveHover(canvas, options), reveal);
 }
 
 /** Resting spiral only. Ignores hover once the ribbon has started to unwrap. */

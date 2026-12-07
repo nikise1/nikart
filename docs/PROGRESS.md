@@ -152,6 +152,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-07 — Closed nav bars fade in later in the curl, and the rollover fades between the resting green and the hover brown.
 
+2026-12-07 — Just before the curl stops, the nav bars grow from a dot at the centre of the head into the three bars.
+
 ---
 
 ## Migration record

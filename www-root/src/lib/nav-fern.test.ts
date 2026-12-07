@@ -3,7 +3,8 @@ import {
   BURGER_FADE_COLORS,
   burgerBars,
   burgerEndColor,
-  burgerLineAlpha,
+  burgerForms,
+  burgerReveal,
   drawNavFern,
   navFernLoop,
   navFernSpine,
@@ -126,14 +127,45 @@ describe("navFernLoop", () => {
   });
 });
 
-describe("burgerLineAlpha", () => {
-  it("fades the bars in only once the head is nearly closed", () => {
-    expect(burgerLineAlpha(0)).toBe(1);
-    expect(burgerLineAlpha(0.08)).toBeGreaterThan(0);
-    expect(burgerLineAlpha(0.08)).toBeLessThan(1);
-    expect(burgerLineAlpha(0.16)).toBe(0);
-    expect(burgerLineAlpha(0.3)).toBe(0);
-    expect(burgerLineAlpha(1)).toBe(0);
+describe("burgerReveal", () => {
+  it("grows the bars only just before the curl stops", () => {
+    expect(burgerReveal(0)).toBe(1);
+    expect(burgerReveal(0.04)).toBeGreaterThan(0);
+    expect(burgerReveal(0.04)).toBeLessThan(1);
+    expect(burgerReveal(0.08)).toBe(0);
+    expect(burgerReveal(0.3)).toBe(0);
+    expect(burgerReveal(1)).toBe(0);
+  });
+});
+
+function centerOf(bar: { x: number; y: number; w: number; h: number }): { x: number; y: number } {
+  return { x: bar.x + bar.w / 2, y: bar.y + bar.h / 2 };
+}
+
+describe("burgerForms", () => {
+  it("starts as one dot at the centre and grows into the three bars", () => {
+    const dot = burgerForms(0.16);
+    expect(dot).toHaveLength(3);
+    const first = dot[0];
+    if (!first) throw new Error("missing dot");
+    expect(first.w).toBeGreaterThan(1);
+    expect(first.w).toBeLessThan(10);
+    expect(first.h).toBeCloseTo(first.w, 5);
+    expect(first.radius).toBeCloseTo(first.h / 2, 5);
+    const origin = centerOf(first);
+    for (const shape of dot) {
+      const center = centerOf(shape);
+      expect(center.x).toBeCloseTo(origin.x, 5);
+      expect(center.y).toBeCloseTo(origin.y, 5);
+    }
+
+    const grown = burgerForms(1);
+    const finals = burgerBars();
+    expect(grown).toEqual(finals);
+    const top = grown[0];
+    const bottom = grown[2];
+    if (!top || !bottom) throw new Error("missing bars");
+    expect(Math.hypot(centerOf(top).y - centerOf(bottom).y)).toBeGreaterThan(10);
   });
 });
 
