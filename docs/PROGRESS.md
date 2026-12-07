@@ -154,6 +154,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-07 — Just before the curl stops, the nav bars grow from a dot at the centre of the head into the three bars.
 
+2026-12-07 — Reopening the nav runs that bar morph backwards, twice as fast, while the head is still shut.
+
 ---
 
 ## Migration record

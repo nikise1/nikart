@@ -66,6 +66,11 @@ const RIBBON_SAMPLES = 220;
 
 /** The dot appears only in this last slice of the close, and is gone once the curl moves on. */
 const BURGER_GROW = 0.08;
+/**
+ * Opening runs that morph backwards this many times faster than the close
+ * spends growing it. The close eases out, so the grow sits on the slow tail.
+ */
+const BURGER_REVERSE_RATE = 2;
 /** Diameter of the circle the bars separate from. */
 const BURGER_DOT = 8;
 const BAR_W = 24;
@@ -592,6 +597,49 @@ export const BURGER_FADE_COLORS = {
 /** 0 before the dot appears, 1 when the three bars have finished growing. */
 export function burgerReveal(progress: number): number {
   return 1 - smoothstep(progress / BURGER_GROW);
+}
+
+function power1Out(time: number): number {
+  const t = clamp01(time);
+  return 1 - (1 - t) ** 2;
+}
+
+/** Inverse of `smoothstep`. 0 and 1 stay put. */
+function inverseSmoothstep(amount: number): number {
+  const y = clamp01(amount);
+  if (y === 0 || y === 1) return y;
+  return 0.5 - Math.sin(Math.asin(1 - 2 * y) / 3);
+}
+
+/**
+ * Ease for the opening fern, from `from` up to fully open.
+ * The bars run back through the same shapes, evenly, in half the time the
+ * close spends growing them, and the head stays shut until that morph ends.
+ * The stem then eases out over the time that is left.
+ * The tween that uses this ease must last `fernSeconds * (1 - from)`.
+ */
+export function navFernOpenEase(from: number, fernSeconds: number): (time: number) => number {
+  const start = clamp01(from);
+  const span = 1 - start;
+  if (span <= 1e-6) return () => 1;
+
+  // power1.out from 1 to 0 is progress = (1 - t)^2, so the grow is the slow tail.
+  const growSeconds = fernSeconds * Math.sqrt(BURGER_GROW);
+  const startReveal = 1 - smoothstep(start / BURGER_GROW);
+  const reverseSeconds =
+    startReveal <= 0 || fernSeconds <= 0 ? 0 : (growSeconds / BURGER_REVERSE_RATE) * startReveal;
+  const totalSeconds = fernSeconds * span;
+  const split = totalSeconds > 0 ? Math.min(0.85, reverseSeconds / totalSeconds) : 0;
+  if (split <= 1e-6) return power1Out;
+
+  return (time: number) => {
+    const t = clamp01(time);
+    const progress =
+      t <= split
+        ? BURGER_GROW * inverseSmoothstep(1 - startReveal * (1 - t / split))
+        : BURGER_GROW + (1 - BURGER_GROW) * power1Out((t - split) / (1 - split));
+    return (progress - start) / span;
+  };
 }
 
 /**

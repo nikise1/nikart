@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { NAV_TIMING, itemsCloseDuration } from "@/lib/nav-timing";
 import { killNavTweens, navFernTween } from "@/lib/nav-animations";
-import { drawNavFern } from "@/lib/nav-fern";
+import { drawNavFern, navFernOpenEase } from "@/lib/nav-fern";
 import { useNavStore } from "@/store/nav-store";
 import type { NavPhase } from "@/store/nav-types";
 import type { DataNode } from "@/lib/data/schema";
@@ -103,7 +103,7 @@ export function useNavAnimator({
           {
             progress: 1,
             duration,
-            ease: "power1.out",
+            ease: navFernOpenEase(from, NAV_TIMING.fern),
             onUpdate: () => {
               fernProgress.current = stem.progress;
               drawNavFern(canvas, stem.progress, { hovered: hovered() });
