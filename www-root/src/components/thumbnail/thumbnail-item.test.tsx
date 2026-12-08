@@ -26,7 +26,10 @@ class MockObserver {
     observers.push(this);
   }
   observe = (target: Element): void => {
-    this.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never);
+    this.callback(
+      [{ isIntersecting: true, target } as unknown as IntersectionObserverEntry],
+      this as never,
+    );
   };
   unobserve = (): void => {};
   disconnect = (): void => {};
@@ -137,11 +140,11 @@ describe("ThumbnailItem", () => {
     now = 5_000 + THUMB_BLOOM.cascadeGraceMs + 50;
     const itemEl = document.querySelector("[data-component='ThumbnailItem']");
     observers[0]?.callback(
-      [{ isIntersecting: false, target: itemEl } as IntersectionObserverEntry],
+      [{ isIntersecting: false, target: itemEl } as unknown as IntersectionObserverEntry],
       observers[0] as never,
     );
     observers[0]?.callback(
-      [{ isIntersecting: true, target: itemEl } as IntersectionObserverEntry],
+      [{ isIntersecting: true, target: itemEl } as unknown as IntersectionObserverEntry],
       observers[0] as never,
     );
 
@@ -169,7 +172,7 @@ describe("ThumbnailItem", () => {
 
     const itemEl = document.querySelector("[data-component='ThumbnailItem']");
     observers[0]?.callback(
-      [{ isIntersecting: false, target: itemEl } as IntersectionObserverEntry],
+      [{ isIntersecting: false, target: itemEl } as unknown as IntersectionObserverEntry],
       observers[0] as never,
     );
 
@@ -186,7 +189,7 @@ describe("ThumbnailItem", () => {
     offsetParent = null;
 
     observers[0]?.callback(
-      [{ isIntersecting: false, target: document.body } as IntersectionObserverEntry],
+      [{ isIntersecting: false, target: document.body } as unknown as IntersectionObserverEntry],
       observers[0] as never,
     );
 
