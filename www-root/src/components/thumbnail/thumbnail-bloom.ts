@@ -1,5 +1,3 @@
-import { NAV_TIMING } from "@/lib/nav-timing";
-
 /**
  * Pictures bloom from the right edge. Labels then wipe open from that
  * picture, the same hard mask as a nav label growing out of its stump.
@@ -7,12 +5,11 @@ import { NAV_TIMING } from "@/lib/nav-timing";
  * clip opens from the right and the picture stays put.
  */
 export const THUMB_BLOOM = {
-  stagger: 0.08,
+  stagger: 0.1,
   /** Lets the route slide finish before the first bud opens. */
   enterLead: 0.2,
-  flower: 0.68,
-  /** Same wipe length as a nav label. */
-  text: NAV_TIMING.itemIn,
+  flower: 0.5,
+  text: 0.9,
   ease: "back.out(1.7)",
   /** First observer callbacks of a freshly mounted list. Later ones scrolled in. */
   cascadeGraceMs: 450,

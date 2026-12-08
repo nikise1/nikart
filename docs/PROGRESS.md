@@ -160,6 +160,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-07 — Thumbnail pictures bloom in from the right edge, then their labels wipe open from the picture the way nav labels unmask.
 
+2026-12-08 — Thumbnail blooms and label wipes are a little shorter, and the gap between rows is a little longer.
+
 ---
 
 ## Migration record

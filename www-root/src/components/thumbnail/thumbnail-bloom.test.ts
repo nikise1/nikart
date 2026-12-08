@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { NAV_TIMING } from "@/lib/nav-timing";
 import {
   THUMB_BLOOM,
   THUMB_BUD,
@@ -17,8 +16,8 @@ describe("thumbMotion", () => {
 
     expect(third.delay - first.delay).toBeCloseTo(THUMB_BLOOM.stagger * 2);
     expect(first.textDelay).toBeCloseTo(first.delay + first.flower);
-    expect(first.text).toBe(NAV_TIMING.itemIn);
-    expect(first.flower).toBeGreaterThan(0);
+    expect(first.text).toBe(THUMB_BLOOM.text);
+    expect(first.flower).toBe(THUMB_BLOOM.flower);
   });
 
   it("ripples a cluster that scrolls into view later", () => {
