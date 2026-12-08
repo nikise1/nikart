@@ -10,7 +10,18 @@ export const THUMB_BLOOM = {
   enterLead: 0.2,
   flower: 0.5,
   text: 0.9,
+  /** Half the entrance. The label shuts, then the picture folds. */
+  flowerOut: 0.25,
+  textOut: 0.45,
   ease: "back.out(1.7)",
+  easeOut: "back.in(1.7)",
+  textEase: "power1.out",
+  textEaseOut: "power1.in",
+  /**
+   * Fold as soon as the row begins to leave. The label sits in the middle
+   * of the row, so a later cutoff hides the wipe above the page.
+   */
+  exitRatio: 0.88,
   /** First observer callbacks of a freshly mounted list. Later ones scrolled in. */
   cascadeGraceMs: 450,
 } as const;
@@ -49,6 +60,12 @@ export interface ThumbMotion {
   textDelay: number;
 }
 
+export interface ThumbExitMotion {
+  text: number;
+  flowerDelay: number;
+  flower: number;
+}
+
 /** First paint, before hydration runs the tweens. Keep the numbers in `THUMB_BUD`. */
 export function thumbEntranceCss(): string {
   return [
@@ -82,5 +99,23 @@ export function thumbMotion(index: number, late: boolean, reduceMotion = false):
     flower: THUMB_BLOOM.flower,
     text: THUMB_BLOOM.text,
     textDelay: delay + THUMB_BLOOM.flower,
+  };
+}
+
+/**
+ * Reverse of `thumbMotion`: the label shuts, then the picture returns to the bud.
+ * A label that never opened is skipped so the picture can fold at once.
+ */
+export function thumbExit(labelOpen: boolean, reduceMotion = false): ThumbExitMotion {
+  if (reduceMotion) {
+    return { text: 0, flowerDelay: 0, flower: 0 };
+  }
+  if (!labelOpen) {
+    return { text: 0, flowerDelay: 0, flower: THUMB_BLOOM.flowerOut };
+  }
+  return {
+    text: THUMB_BLOOM.textOut,
+    flowerDelay: THUMB_BLOOM.textOut,
+    flower: THUMB_BLOOM.flowerOut,
   };
 }

@@ -162,6 +162,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-08 — Thumbnail blooms and label wipes are a little shorter, and the gap between rows is a little longer.
 
+2026-12-08 — A thumbnail that leaves the screen shuts its label and folds the picture back to the edge, in about half the entrance time.
+
 ---
 
 ## Migration record

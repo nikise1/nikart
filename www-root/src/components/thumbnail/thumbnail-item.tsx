@@ -13,6 +13,7 @@ import {
   THUMB_TEXT_CLIP_HIDDEN,
   THUMB_TEXT_CLIP_SHOWN,
   enteredLate,
+  thumbExit,
   thumbMotion,
 } from "./thumbnail-bloom";
 
@@ -31,7 +32,9 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
   const ref = useRef<HTMLLIElement>(null);
   const imgRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
-  const isInViewRef = useRef(false);
+  const openRef = useRef(false);
+  const labelLiveRef = useRef(false);
+  const lastRatioRef = useRef(-1);
   const title = localize(item.title, locale);
 
   const stop = () => {
@@ -57,8 +60,10 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
     if (!img || !label) return;
 
     const motion = thumbMotion(index, late, prefersReducedMotion());
+    labelLiveRef.current = false;
     if (motion.flower === 0) {
       setOpen();
+      labelLiveRef.current = true;
       return;
     }
 
@@ -81,10 +86,46 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
         clipPath: THUMB_TEXT_CLIP_SHOWN,
         duration: motion.text,
         delay: motion.textDelay,
-        ease: "power1.out",
+        ease: THUMB_BLOOM.textEase,
         overwrite: true,
+        onStart: () => {
+          labelLiveRef.current = true;
+        },
       },
     );
+  };
+
+  const playFold = () => {
+    const img = imgRef.current;
+    const label = labelRef.current;
+    if (!img || !label) return;
+
+    const labelOpen = labelLiveRef.current;
+    labelLiveRef.current = false;
+    const motion = thumbExit(labelOpen, prefersReducedMotion());
+    if (motion.flower === 0) {
+      setBud();
+      return;
+    }
+
+    stop();
+    if (motion.text > 0) {
+      gsap.to(label, {
+        clipPath: THUMB_TEXT_CLIP_HIDDEN,
+        duration: motion.text,
+        ease: THUMB_BLOOM.textEaseOut,
+        overwrite: true,
+      });
+    } else {
+      gsap.set(label, { clipPath: THUMB_TEXT_CLIP_HIDDEN });
+    }
+    gsap.to(img, {
+      ...THUMB_BUD,
+      duration: motion.flower,
+      delay: motion.flowerDelay,
+      ease: THUMB_BLOOM.easeOut,
+      overwrite: true,
+    });
   };
 
   useGSAP(
@@ -103,28 +144,40 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
         (entries) => {
           const entry = entries[0];
           if (!entry) return;
+          // A hidden ancestor (nav open) reports the row as gone. Leave it so unhide does not replay.
+          if (itemEl.offsetParent === null) return;
 
-          if (entry.isIntersecting) {
-            if (isInViewRef.current) return;
-            isInViewRef.current = true;
+          const ratio =
+            typeof entry.intersectionRatio === "number"
+              ? entry.intersectionRatio
+              : entry.isIntersecting
+                ? 1
+                : 0;
+          const previous = lastRatioRef.current;
+          lastRatioRef.current = ratio;
+          const falling = previous >= 0 && ratio < previous;
+
+          if (entry.isIntersecting && !openRef.current && !falling) {
+            openRef.current = true;
             playBloom(enteredLate(mountedAt, performance.now()));
             return;
           }
 
-          // Skip reset when a hidden ancestor (e.g. nav open) clips the item — avoids replay on unhide.
-          if (itemEl.offsetParent === null) return;
-
-          isInViewRef.current = false;
-          setBud();
+          const left = !entry.isIntersecting || (falling && ratio <= THUMB_BLOOM.exitRatio);
+          if (openRef.current && left) {
+            openRef.current = false;
+            playFold();
+          }
         },
-        { threshold: 0.01 },
+        { threshold: [0.01, THUMB_BLOOM.exitRatio] },
       );
 
       observer.observe(itemEl);
 
       return () => {
         observer.disconnect();
-        isInViewRef.current = false;
+        openRef.current = false;
+        labelLiveRef.current = false;
       };
     },
     { scope: ref, dependencies: [item.id, index] },

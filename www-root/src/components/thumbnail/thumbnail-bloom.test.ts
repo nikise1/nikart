@@ -6,6 +6,7 @@ import {
   THUMB_TEXT_CLIP_SHOWN,
   enteredLate,
   thumbEntranceCss,
+  thumbExit,
   thumbMotion,
 } from "./thumbnail-bloom";
 
@@ -34,6 +35,30 @@ describe("thumbMotion", () => {
       text: 0,
       textDelay: 0,
     });
+  });
+});
+
+describe("thumbExit", () => {
+  it("closes the label before the picture and runs shorter than the bloom", () => {
+    const exit = thumbExit(true);
+
+    expect(exit.flowerDelay).toBe(exit.text);
+    expect(exit.text).toBe(THUMB_BLOOM.textOut);
+    expect(exit.flower).toBe(THUMB_BLOOM.flowerOut);
+    expect(exit.text).toBeLessThan(THUMB_BLOOM.text);
+    expect(exit.flower).toBeLessThan(THUMB_BLOOM.flower);
+  });
+
+  it("skips the label when it never opened", () => {
+    expect(thumbExit(false)).toEqual({
+      text: 0,
+      flowerDelay: 0,
+      flower: THUMB_BLOOM.flowerOut,
+    });
+  });
+
+  it("skips the motion when the viewer prefers reduced motion", () => {
+    expect(thumbExit(true, true)).toEqual({ text: 0, flowerDelay: 0, flower: 0 });
   });
 });
 

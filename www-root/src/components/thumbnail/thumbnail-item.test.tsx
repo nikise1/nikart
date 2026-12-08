@@ -8,11 +8,13 @@ import {
   THUMB_OPEN,
   THUMB_TEXT_CLIP_HIDDEN,
   THUMB_TEXT_CLIP_SHOWN,
+  thumbExit,
   thumbMotion,
 } from "./thumbnail-bloom";
 import { ThumbnailItem } from "./thumbnail-item";
 
 const gsapFromTo = vi.hoisted(() => vi.fn());
+const gsapTo = vi.hoisted(() => vi.fn());
 const gsapSet = vi.hoisted(() => vi.fn());
 const gsapKill = vi.hoisted(() => vi.fn());
 const observers = vi.hoisted(() => [] as MockObserver[]);
@@ -44,6 +46,7 @@ vi.mock("@/lib/gsap", async () => {
   return {
     gsap: {
       fromTo: gsapFromTo,
+      to: gsapTo,
       set: gsapSet,
       killTweensOf: gsapKill,
     },
@@ -85,6 +88,7 @@ describe("ThumbnailItem", () => {
     offsetParent = document.body;
     observers.length = 0;
     gsapFromTo.mockClear();
+    gsapTo.mockClear();
     gsapSet.mockClear();
     gsapKill.mockClear();
     vi.stubGlobal("IntersectionObserver", MockObserver as unknown as typeof IntersectionObserver);
@@ -122,7 +126,7 @@ describe("ThumbnailItem", () => {
       clipPath: THUMB_TEXT_CLIP_SHOWN,
       duration: motion.text,
       delay: motion.textDelay,
-      ease: "power1.out",
+      ease: THUMB_BLOOM.textEase,
     });
     expect(motion.textDelay).toBeGreaterThanOrEqual(motion.delay + motion.flower);
     expect(screen.getByRole("link", { name: /Spark/ })).toHaveAttribute(
@@ -166,8 +170,51 @@ describe("ThumbnailItem", () => {
     );
   });
 
-  it("parks the row back into a bud when it leaves the view", () => {
+  it("shuts the label, then folds the picture, both faster than the bloom", () => {
     renderItem();
+    const labelIn = gsapFromTo.mock.calls.find(
+      (call) => call[1]?.clipPath === THUMB_TEXT_CLIP_HIDDEN,
+    );
+    labelIn?.[2].onStart();
+    gsapTo.mockClear();
+    gsapSet.mockClear();
+
+    const itemEl = document.querySelector("[data-component='ThumbnailItem']");
+    observers[0]?.callback(
+      [
+        {
+          isIntersecting: true,
+          intersectionRatio: THUMB_BLOOM.exitRatio,
+          target: itemEl,
+        } as unknown as IntersectionObserverEntry,
+      ],
+      observers[0] as never,
+    );
+
+    const motion = thumbExit(true);
+    const picture = gsapTo.mock.calls.find((call) => call[1]?.scale === THUMB_BUD.scale);
+    const label = gsapTo.mock.calls.find((call) => call[1]?.clipPath === THUMB_TEXT_CLIP_HIDDEN);
+
+    expect(label?.[1]).toMatchObject({
+      clipPath: THUMB_TEXT_CLIP_HIDDEN,
+      duration: motion.text,
+      ease: THUMB_BLOOM.textEaseOut,
+    });
+    expect(picture?.[1]).toMatchObject({
+      ...THUMB_BUD,
+      duration: motion.flower,
+      delay: motion.flowerDelay,
+      ease: THUMB_BLOOM.easeOut,
+    });
+    expect(motion.flowerDelay).toBe(motion.text);
+    expect(motion.flower).toBeLessThan(THUMB_BLOOM.flower);
+    expect(motion.text).toBeLessThan(THUMB_BLOOM.text);
+    expect(gsapSet).not.toHaveBeenCalledWith(expect.anything(), THUMB_BUD);
+  });
+
+  it("folds the picture at once when the label has not opened yet", () => {
+    renderItem();
+    gsapTo.mockClear();
     gsapSet.mockClear();
 
     const itemEl = document.querySelector("[data-component='ThumbnailItem']");
@@ -176,7 +223,8 @@ describe("ThumbnailItem", () => {
       observers[0] as never,
     );
 
-    expect(gsapSet).toHaveBeenCalledWith(expect.anything(), THUMB_BUD);
+    const picture = gsapTo.mock.calls.find((call) => call[1]?.scale === THUMB_BUD.scale);
+    expect(picture?.[1]).toMatchObject({ delay: 0, duration: THUMB_BLOOM.flowerOut });
     expect(gsapSet).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ clipPath: THUMB_TEXT_CLIP_HIDDEN }),
@@ -194,5 +242,6 @@ describe("ThumbnailItem", () => {
     );
 
     expect(gsapSet).not.toHaveBeenCalled();
+    expect(gsapTo).not.toHaveBeenCalled();
   });
 });
