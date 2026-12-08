@@ -174,6 +174,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-11-23 — Root type size is back to the browser default. The darker text colors stay.
 
+2026-12-08 — Background is the fern-field photo, graded the same way as the path photo.
+
 ---
 
 ## Migration record
