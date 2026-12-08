@@ -21,8 +21,10 @@ export function NavRouteSync() {
   // Route-driven nav state (after init; skip during startup close-then-open).
   useEffect(() => {
     if (!navReady) return;
-    const { startupPendingOpen } = useNavStore.getState();
-    if (startupPendingOpen) return;
+    const { startupPendingOpen, introOpen } = useNavStore.getState();
+    // Startup opens the home menu itself. Syncing on the ready flip sees that
+    // open and closes it again, which parks the closed spiral in the corner.
+    if (startupPendingOpen || (introOpen && isHome)) return;
     syncToRoute(isHome);
   }, [pathname, isHome, syncToRoute, navReady]);
 
