@@ -127,7 +127,7 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
       ease: THUMB_BLOOM.fallEase,
       transformOrigin: "100% 0%",
       overwrite: true,
-      onComplete,
+      ...(onComplete ? { onComplete } : {}),
     });
   };
 
