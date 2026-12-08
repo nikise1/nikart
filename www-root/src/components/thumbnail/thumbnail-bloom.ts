@@ -27,15 +27,15 @@ export const THUMB_BLOOM = {
 } as const;
 
 /**
- * Small icon, already on the page, pinned to the right edge of its slot.
- * The entrance grows it to full size from that edge.
+ * Small and transparent, pinned to the right edge of its slot.
+ * The entrance fades it in and grows it to full size from that edge.
  */
 export const THUMB_BUD = {
   x: 0,
   y: 6,
   scale: 0.24,
   rotation: 10,
-  opacity: 1,
+  opacity: 0,
   transformOrigin: "100% 50%",
 } as const;
 
