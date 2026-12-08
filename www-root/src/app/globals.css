@@ -22,7 +22,7 @@ body {
   line-height: 1.4;
   font-size: 0.9em;
   background-color: #bcc986;
-  /* The fern photo is portrait. Center keeps the path in frame when cover crops it. */
+  /* The fern-field photo is landscape. Center keeps the lit fronds in frame when cover crops the sides. */
   background:
     url("/content/bg/bg.jpg") center center no-repeat,
     linear-gradient(to bottom, #d6d59d, #94b864);
