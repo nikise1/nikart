@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NAV_TIMING } from "./nav-timing";
 import {
   BURGER_FADE_COLORS,
   burgerBars,
@@ -7,6 +8,7 @@ import {
   burgerReveal,
   drawNavFern,
   navFernLoop,
+  navFernOpenEase,
   navFernSpine,
 } from "./nav-fern";
 
@@ -135,6 +137,51 @@ describe("burgerReveal", () => {
     expect(burgerReveal(0.08)).toBe(0);
     expect(burgerReveal(0.3)).toBe(0);
     expect(burgerReveal(1)).toBe(0);
+  });
+});
+
+describe("navFernOpenEase", () => {
+  const fern = NAV_TIMING.fern;
+  /** power1.out from 1 to 0 is progress = (1 - t)^2, so the bar window is the slow tail. */
+  const growSeconds = fern * Math.sqrt(0.08);
+
+  function progressAt(from: number, time: number): number {
+    const span = 1 - from;
+    return from + span * navFernOpenEase(from, fern)(time);
+  }
+
+  it("collapses the bars evenly in half the time the close spends growing them", () => {
+    const split = growSeconds / 2 / fern;
+    expect(progressAt(0, 0)).toBe(0);
+    expect(progressAt(0, split)).toBeCloseTo(0.08, 5);
+    expect(burgerReveal(progressAt(0, split))).toBe(0);
+    expect(burgerReveal(progressAt(0, split / 2))).toBeCloseTo(0.5, 5);
+    expect(progressAt(0, 1)).toBeCloseTo(1, 5);
+
+    const early = burgerReveal(progressAt(0, split * 0.2));
+    const later = burgerReveal(progressAt(0, split * 0.8));
+    expect(early).toBeCloseTo(0.8, 5);
+    expect(later).toBeCloseTo(0.2, 5);
+    expect(burgerForms(early)[0]?.w).toBeGreaterThan(burgerForms(later)[0]?.w ?? 0);
+  });
+
+  it("only reverses the bars that are still showing", () => {
+    const from = 0.04;
+    const reveal = burgerReveal(from);
+    const split = ((growSeconds / 2) * reveal) / (fern * (1 - from));
+    expect(progressAt(from, 0)).toBeCloseTo(from, 5);
+    expect(progressAt(from, split)).toBeCloseTo(0.08, 5);
+    expect(burgerReveal(progressAt(from, split / 2))).toBeCloseTo(reveal / 2, 5);
+    expect(progressAt(from, 1)).toBeCloseTo(1, 5);
+    expect(split).toBeLessThan(growSeconds / 2 / fern);
+  });
+
+  it("eases the stem out once the bars are already gone", () => {
+    const ease = navFernOpenEase(0.4, fern);
+    const powerOut = (time: number): number => 1 - (1 - time) ** 2;
+    expect(ease(0)).toBeCloseTo(0, 5);
+    expect(ease(0.35)).toBeCloseTo(powerOut(0.35), 5);
+    expect(ease(1)).toBeCloseTo(1, 5);
   });
 });
 
