@@ -76,6 +76,8 @@ describe("thumbEntranceCss", () => {
     expect(css).toContain(
       `translate(${THUMB_BUD.x}px,${THUMB_BUD.y}px) scale(${THUMB_BUD.scale}) rotate(${THUMB_BUD.rotation}deg)`,
     );
+    expect(css).toContain(`opacity:${THUMB_BUD.opacity}`);
+    expect(THUMB_BUD.scale).toBeLessThan(1);
     expect(css).toContain(`clip-path:${THUMB_TEXT_CLIP_HIDDEN}`);
   });
 });

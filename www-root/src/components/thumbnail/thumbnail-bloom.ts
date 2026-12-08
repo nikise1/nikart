@@ -26,13 +26,16 @@ export const THUMB_BLOOM = {
   cascadeGraceMs: 450,
 } as const;
 
-/** Bud, parked just past the right edge. Origin is that edge so it opens leftward into the page. */
+/**
+ * Small icon, already on the page, pinned to the right edge of its slot.
+ * The entrance grows it to full size from that edge.
+ */
 export const THUMB_BUD = {
-  x: 72,
-  y: 10,
-  scale: 0.16,
-  rotation: 16,
-  opacity: 0,
+  x: 0,
+  y: 6,
+  scale: 0.24,
+  rotation: 10,
+  opacity: 1,
   transformOrigin: "100% 50%",
 } as const;
 
@@ -71,7 +74,7 @@ export function thumbEntranceCss(): string {
   return [
     "@media (prefers-reduced-motion: no-preference){",
     '[data-thumb="picture"]{',
-    "opacity:0;",
+    `opacity:${THUMB_BUD.opacity};`,
     `transform-origin:${THUMB_BUD.transformOrigin};`,
     `transform:translate(${THUMB_BUD.x}px,${THUMB_BUD.y}px) scale(${THUMB_BUD.scale}) rotate(${THUMB_BUD.rotation}deg);`,
     "}",

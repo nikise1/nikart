@@ -164,6 +164,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-08 — A thumbnail that leaves the screen shuts its label and folds the picture back to the edge, in about half the entrance time.
 
+2026-12-08 — Thumbnail icons sit small on the page, then grow to full size.
+
 ---
 
 ## Migration record
