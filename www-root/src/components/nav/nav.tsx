@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useLayoutEffect } from "react";
 import { usePathname, useRouter } from "@/navigation";
 import { useNavStore } from "@/store/nav-store";
 import { getTopMenu } from "@/lib/data/content";
@@ -22,7 +22,6 @@ export function Nav({ locale }: NavProps) {
   const router = useRouter();
   const navPhase = useNavStore((s) => s.navPhase);
   const pendingRoute = useNavStore((s) => s.pendingRoute);
-  const setNavReady = useNavStore((s) => s.setNavReady);
   const runStartupSequence = useNavStore((s) => s.runStartupSequence);
   const runButtonReveal = useNavStore((s) => s.runButtonReveal);
   const items = getTopMenu();
@@ -41,16 +40,16 @@ export function Nav({ locale }: NavProps) {
     revealButton,
   });
 
-  useEffect(() => {
+  // Before paint. A passive effect lets the default closed phase draw the spiral first.
+  useLayoutEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
-    setNavReady();
     if (isHome) {
       runStartupSequence();
     } else {
       runButtonReveal();
     }
-  }, [setNavReady, runStartupSequence, runButtonReveal, isHome]);
+  }, [runStartupSequence, runButtonReveal, isHome]);
 
   function handleNavigateHome(): void {
     const button = containerRef.current?.querySelector<HTMLButtonElement>(

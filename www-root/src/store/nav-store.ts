@@ -43,6 +43,7 @@ export const useNavStore = create<NavState>((set, get) => ({
   runStartupSequence: () => {
     // Legacy startup on main: ventNavClose then ventNavOpen (items hidden → closeCanvas → open).
     set({
+      navReady: true,
       navOpen: false,
       navPhase: "closing-canvas",
       startupPendingOpen: true,
@@ -54,6 +55,7 @@ export const useNavStore = create<NavState>((set, get) => ({
 
   runButtonReveal: () => {
     set({
+      navReady: true,
       navOpen: false,
       navPhase: "closing-canvas",
       startupPendingOpen: false,

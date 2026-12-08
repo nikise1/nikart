@@ -71,6 +71,10 @@ export function useNavAnimator({
 
   useGSAP(
     () => {
+      // Default phase is closed. Startup sets the real phase in the same commit;
+      // drawing here would paint the resting spiral before that phase is applied.
+      if (!useNavStore.getState().navReady) return;
+
       const scope = containerRef.current;
       if (!scope) return;
 
