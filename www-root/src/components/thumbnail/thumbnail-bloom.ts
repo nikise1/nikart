@@ -10,13 +10,13 @@ export const THUMB_BLOOM = {
   enterLead: 0.2,
   flower: 0.5,
   text: 0.9,
-  /** Half the entrance. The label shuts, then the picture folds. */
-  flowerOut: 0.25,
-  textOut: 0.45,
   ease: "back.out(1.7)",
-  easeOut: "back.in(1.7)",
   textEase: "power1.out",
-  textEaseOut: "power1.in",
+  /** A short drop, like leaving a branch. The fade is the quick part. */
+  fall: 18,
+  fallTilt: 7,
+  fadeOut: 0.22,
+  fallEase: "power1.out",
   /**
    * Fold as soon as the row begins to leave. The label sits in the middle
    * of the row, so a later cutoff hides the wipe above the page.
@@ -64,10 +64,14 @@ export interface ThumbMotion {
 }
 
 export interface ThumbExitMotion {
-  text: number;
-  flowerDelay: number;
-  flower: number;
+  y: number;
+  rotation: number;
+  opacity: number;
+  duration: number;
 }
+
+export const THUMB_FALL_EVENT = "nikart:thumb-fall";
+export const THUMB_FALLING_ATTR = "data-thumb-falling";
 
 /** First paint, before hydration runs the tweens. Keep the numbers in `THUMB_BUD`. */
 export function thumbEntranceCss(): string {
@@ -105,20 +109,15 @@ export function thumbMotion(index: number, late: boolean, reduceMotion = false):
   };
 }
 
-/**
- * Reverse of `thumbMotion`: the label shuts, then the picture returns to the bud.
- * A label that never opened is skipped so the picture can fold at once.
- */
-export function thumbExit(labelOpen: boolean, reduceMotion = false): ThumbExitMotion {
+/** The row drops a little and fades. Reduced motion skips it. */
+export function thumbExit(reduceMotion = false): ThumbExitMotion {
   if (reduceMotion) {
-    return { text: 0, flowerDelay: 0, flower: 0 };
-  }
-  if (!labelOpen) {
-    return { text: 0, flowerDelay: 0, flower: THUMB_BLOOM.flowerOut };
+    return { y: 0, rotation: 0, opacity: 1, duration: 0 };
   }
   return {
-    text: THUMB_BLOOM.textOut,
-    flowerDelay: THUMB_BLOOM.textOut,
-    flower: THUMB_BLOOM.flowerOut,
+    y: THUMB_BLOOM.fall,
+    rotation: THUMB_BLOOM.fallTilt,
+    opacity: 0,
+    duration: THUMB_BLOOM.fadeOut,
   };
 }

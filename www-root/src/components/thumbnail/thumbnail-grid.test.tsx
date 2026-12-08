@@ -14,6 +14,10 @@ vi.mock("@/lib/gsap", () => ({
   useGSAP: () => {},
 }));
 
+vi.mock("@/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => (
     <a href={href}>{children}</a>

@@ -1,7 +1,9 @@
 "use client";
 
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "@/navigation";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { imgUrl } from "@/lib/assets";
 import { localize } from "@/lib/data/content";
@@ -9,6 +11,8 @@ import type { DataNode, Locale } from "@/lib/data/schema";
 import {
   THUMB_BLOOM,
   THUMB_BUD,
+  THUMB_FALLING_ATTR,
+  THUMB_FALL_EVENT,
   THUMB_OPEN,
   THUMB_TEXT_CLIP_HIDDEN,
   THUMB_TEXT_CLIP_SHOWN,
@@ -35,21 +39,29 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
   const openRef = useRef(false);
   const labelLiveRef = useRef(false);
   const lastRatioRef = useRef(-1);
+  const router = useRouter();
   const title = localize(item.title, locale);
 
   const stop = () => {
+    if (ref.current) gsap.killTweensOf(ref.current);
     if (imgRef.current) gsap.killTweensOf(imgRef.current);
     if (labelRef.current) gsap.killTweensOf(labelRef.current);
   };
 
+  const resetRow = () => {
+    if (ref.current) gsap.set(ref.current, { x: 0, y: 0, rotation: 0, opacity: 1 });
+  };
+
   const setBud = () => {
     stop();
+    resetRow();
     if (imgRef.current) gsap.set(imgRef.current, { ...THUMB_BUD });
     if (labelRef.current) gsap.set(labelRef.current, { clipPath: THUMB_TEXT_CLIP_HIDDEN });
   };
 
   const setOpen = () => {
     stop();
+    resetRow();
     if (imgRef.current) gsap.set(imgRef.current, { ...THUMB_OPEN });
     if (labelRef.current) gsap.set(labelRef.current, { clipPath: THUMB_TEXT_CLIP_SHOWN });
   };
@@ -68,6 +80,7 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
     }
 
     stop();
+    resetRow();
     gsap.fromTo(
       img,
       { ...THUMB_BUD },
@@ -95,37 +108,38 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
     );
   };
 
-  const playFold = () => {
-    const img = imgRef.current;
-    const label = labelRef.current;
-    if (!img || !label) return;
-
-    const labelOpen = labelLiveRef.current;
+  const playFall = (onComplete?: () => void) => {
+    const row = ref.current;
+    const motion = thumbExit(prefersReducedMotion());
     labelLiveRef.current = false;
-    const motion = thumbExit(labelOpen, prefersReducedMotion());
-    if (motion.flower === 0) {
-      setBud();
+    if (!row || motion.duration === 0) {
+      onComplete?.();
       return;
     }
 
+    openRef.current = false;
     stop();
-    if (motion.text > 0) {
-      gsap.to(label, {
-        clipPath: THUMB_TEXT_CLIP_HIDDEN,
-        duration: motion.text,
-        ease: THUMB_BLOOM.textEaseOut,
-        overwrite: true,
-      });
-    } else {
-      gsap.set(label, { clipPath: THUMB_TEXT_CLIP_HIDDEN });
-    }
-    gsap.to(img, {
-      ...THUMB_BUD,
-      duration: motion.flower,
-      delay: motion.flowerDelay,
-      ease: THUMB_BLOOM.easeOut,
+    gsap.to(row, {
+      y: motion.y,
+      rotation: motion.rotation,
+      opacity: motion.opacity,
+      duration: motion.duration,
+      ease: THUMB_BLOOM.fallEase,
+      transformOrigin: "100% 0%",
       overwrite: true,
+      onComplete,
     });
+  };
+
+  const handleClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    if (prefersReducedMotion()) return;
+    event.preventDefault();
+    if (document.documentElement.hasAttribute(THUMB_FALLING_ATTR)) return;
+    document.documentElement.setAttribute(THUMB_FALLING_ATTR, "");
+    window.dispatchEvent(new CustomEvent(THUMB_FALL_EVENT, { detail: { href } }));
   };
 
   useGSAP(
@@ -165,17 +179,31 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
 
           const left = !entry.isIntersecting || (falling && ratio <= THUMB_BLOOM.exitRatio);
           if (openRef.current && left) {
-            openRef.current = false;
-            playFold();
+            playFall();
           }
         },
         { threshold: [0.01, THUMB_BLOOM.exitRatio] },
       );
 
+      const onFall = (event: Event) => {
+        const detail = (event as CustomEvent<{ href?: string }>).detail;
+        const path = href.startsWith(`/${locale}/`) ? href.slice(locale.length + 1) : href;
+        playFall(
+          detail?.href === href
+            ? () => {
+                router.push(path, { transitionTypes: ["nav-forward"] });
+              }
+            : undefined,
+        );
+      };
+
       observer.observe(itemEl);
+      window.addEventListener(THUMB_FALL_EVENT, onFall);
 
       return () => {
         observer.disconnect();
+        window.removeEventListener(THUMB_FALL_EVENT, onFall);
+        document.documentElement.removeAttribute(THUMB_FALLING_ATTR);
         openRef.current = false;
         labelLiveRef.current = false;
       };
@@ -185,7 +213,12 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
 
   return (
     <li ref={ref} data-component="ThumbnailItem" className="group relative h-[100px] list-none">
-      <Link href={href} className="flex h-full items-center" transitionTypes={["nav-forward"]}>
+      <Link
+        href={href}
+        className="flex h-full items-center"
+        transitionTypes={["nav-forward"]}
+        onClick={handleClick}
+      >
         <span className="flex w-[150px] shrink-0 items-center justify-end pr-2.5">
           <span
             ref={labelRef}

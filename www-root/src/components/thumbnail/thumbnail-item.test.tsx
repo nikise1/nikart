@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
+import type { MouseEvent, ReactNode } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataNode } from "@/lib/data/schema";
 import {
   THUMB_BLOOM,
   THUMB_BUD,
+  THUMB_FALLING_ATTR,
   THUMB_OPEN,
   THUMB_TEXT_CLIP_HIDDEN,
   THUMB_TEXT_CLIP_SHOWN,
@@ -13,6 +14,7 @@ import {
 } from "./thumbnail-bloom";
 import { ThumbnailItem } from "./thumbnail-item";
 
+const routerPush = vi.hoisted(() => vi.fn());
 const gsapFromTo = vi.hoisted(() => vi.fn());
 const gsapTo = vi.hoisted(() => vi.fn());
 const gsapSet = vi.hoisted(() => vi.fn());
@@ -60,9 +62,23 @@ vi.mock("@/lib/gsap", async () => {
   };
 });
 
+vi.mock("@/navigation", () => ({
+  useRouter: () => ({ push: routerPush }),
+}));
+
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
+  default: ({
+    href,
+    children,
+    onClick,
+  }: {
+    href: string;
+    children: ReactNode;
+    onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  }) => (
+    <a href={href} onClick={onClick}>
+      {children}
+    </a>
   ),
 }));
 
@@ -91,6 +107,8 @@ describe("ThumbnailItem", () => {
     gsapTo.mockClear();
     gsapSet.mockClear();
     gsapKill.mockClear();
+    routerPush.mockClear();
+    document.documentElement.removeAttribute(THUMB_FALLING_ATTR);
     vi.stubGlobal("IntersectionObserver", MockObserver as unknown as typeof IntersectionObserver);
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: reduceMotion && query === "(prefers-reduced-motion: reduce)",
@@ -170,14 +188,9 @@ describe("ThumbnailItem", () => {
     );
   });
 
-  it("shuts the label, then folds the picture, both faster than the bloom", () => {
+  it("drops the row and fades it when it leaves the view", () => {
     renderItem();
-    const labelIn = gsapFromTo.mock.calls.find(
-      (call) => call[1]?.clipPath === THUMB_TEXT_CLIP_HIDDEN,
-    );
-    labelIn?.[2].onStart();
     gsapTo.mockClear();
-    gsapSet.mockClear();
 
     const itemEl = document.querySelector("[data-component='ThumbnailItem']");
     observers[0]?.callback(
@@ -191,44 +204,37 @@ describe("ThumbnailItem", () => {
       observers[0] as never,
     );
 
-    const motion = thumbExit(true);
-    const picture = gsapTo.mock.calls.find((call) => call[1]?.scale === THUMB_BUD.scale);
-    const label = gsapTo.mock.calls.find((call) => call[1]?.clipPath === THUMB_TEXT_CLIP_HIDDEN);
-
-    expect(label?.[1]).toMatchObject({
-      clipPath: THUMB_TEXT_CLIP_HIDDEN,
-      duration: motion.text,
-      ease: THUMB_BLOOM.textEaseOut,
-    });
-    expect(picture?.[1]).toMatchObject({
-      ...THUMB_BUD,
-      duration: motion.flower,
-      delay: motion.flowerDelay,
-      ease: THUMB_BLOOM.easeOut,
-    });
-    expect(motion.flowerDelay).toBe(motion.text);
-    expect(motion.flower).toBeLessThan(THUMB_BLOOM.flower);
-    expect(motion.text).toBeLessThan(THUMB_BLOOM.text);
-    expect(gsapSet).not.toHaveBeenCalledWith(expect.anything(), THUMB_BUD);
+    const motion = thumbExit();
+    const row = document.querySelector("[data-component='ThumbnailItem']");
+    expect(gsapTo).toHaveBeenCalledWith(
+      row,
+      expect.objectContaining({
+        y: motion.y,
+        rotation: motion.rotation,
+        opacity: 0,
+        duration: motion.duration,
+        ease: THUMB_BLOOM.fallEase,
+      }),
+    );
+    expect(motion.duration).toBeLessThan(THUMB_BLOOM.flower);
   });
 
-  it("folds the picture at once when the label has not opened yet", () => {
+  it("plays the drop on click, then opens the thumbnail", () => {
     renderItem();
     gsapTo.mockClear();
-    gsapSet.mockClear();
 
-    const itemEl = document.querySelector("[data-component='ThumbnailItem']");
-    observers[0]?.callback(
-      [{ isIntersecting: false, target: itemEl } as unknown as IntersectionObserverEntry],
-      observers[0] as never,
-    );
+    fireEvent.click(screen.getByRole("link", { name: /Spark/ }));
 
-    const picture = gsapTo.mock.calls.find((call) => call[1]?.scale === THUMB_BUD.scale);
-    expect(picture?.[1]).toMatchObject({ delay: 0, duration: THUMB_BLOOM.flowerOut });
-    expect(gsapSet).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ clipPath: THUMB_TEXT_CLIP_HIDDEN }),
-    );
+    const fall = gsapTo.mock.calls.find((call) => call[1]?.opacity === 0);
+    expect(fall?.[1]).toMatchObject({
+      y: THUMB_BLOOM.fall,
+      opacity: 0,
+      duration: THUMB_BLOOM.fadeOut,
+    });
+    fall?.[1].onComplete();
+    expect(routerPush).toHaveBeenCalledWith("/art/install/spark", {
+      transitionTypes: ["nav-forward"],
+    });
   });
 
   it("does not replay when a hidden ancestor reports the row as out of view", () => {

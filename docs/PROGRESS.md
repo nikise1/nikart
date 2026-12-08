@@ -168,6 +168,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-08 — Thumbnail icons start transparent, then fade in as they grow to full size.
 
+2026-12-08 — Clicking a thumbnail drops the icons a little and fades them out, then opens the page.
+
 ---
 
 ## Migration record
