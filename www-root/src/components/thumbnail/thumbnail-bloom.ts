@@ -1,0 +1,89 @@
+import { NAV_TIMING } from "@/lib/nav-timing";
+
+/**
+ * Pictures bloom from the right edge. Labels then wipe open from that
+ * picture, the same hard mask as a nav label growing out of its stump.
+ * The label sits to the left of the picture and is right-aligned, so the
+ * clip opens from the right and the picture stays put.
+ */
+export const THUMB_BLOOM = {
+  stagger: 0.08,
+  /** Lets the route slide finish before the first bud opens. */
+  enterLead: 0.2,
+  flower: 0.68,
+  /** Same wipe length as a nav label. */
+  text: NAV_TIMING.itemIn,
+  ease: "back.out(1.7)",
+  /** First observer callbacks of a freshly mounted list. Later ones scrolled in. */
+  cascadeGraceMs: 450,
+} as const;
+
+/** Bud, parked just past the right edge. Origin is that edge so it opens leftward into the page. */
+export const THUMB_BUD = {
+  x: 72,
+  y: 10,
+  scale: 0.16,
+  rotation: 16,
+  opacity: 0,
+  transformOrigin: "100% 50%",
+} as const;
+
+export const THUMB_OPEN = {
+  x: 0,
+  y: 0,
+  scale: 1,
+  rotation: 0,
+  opacity: 1,
+  transformOrigin: "100% 50%",
+} as const;
+
+/**
+ * `inset(top right bottom left)`. Hidden closes the left edge over the label.
+ * The left inset is a percent in both states so GSAP can wipe it; a unitless
+ * 0 makes the mask jump to the end.
+ */
+export const THUMB_TEXT_CLIP_HIDDEN = "inset(0 0% 0 100%)";
+export const THUMB_TEXT_CLIP_SHOWN = "inset(0 0% 0 0%)";
+
+export interface ThumbMotion {
+  delay: number;
+  flower: number;
+  text: number;
+  textDelay: number;
+}
+
+/** First paint, before hydration runs the tweens. Keep the numbers in `THUMB_BUD`. */
+export function thumbEntranceCss(): string {
+  return [
+    "@media (prefers-reduced-motion: no-preference){",
+    '[data-thumb="picture"]{',
+    "opacity:0;",
+    `transform-origin:${THUMB_BUD.transformOrigin};`,
+    `transform:translate(${THUMB_BUD.x}px,${THUMB_BUD.y}px) scale(${THUMB_BUD.scale}) rotate(${THUMB_BUD.rotation}deg);`,
+    "}",
+    '[data-thumb="label"]{',
+    `clip-path:${THUMB_TEXT_CLIP_HIDDEN};`,
+    "}",
+    "}",
+  ].join("");
+}
+
+export function enteredLate(mountedAt: number, now: number): boolean {
+  return now - mountedAt > THUMB_BLOOM.cascadeGraceMs;
+}
+
+/** `enteredLate` ripples in small clusters so a fast scroll still opens in sequence. */
+export function thumbMotion(index: number, late: boolean, reduceMotion = false): ThumbMotion {
+  if (reduceMotion) {
+    return { delay: 0, flower: 0, text: 0, textDelay: 0 };
+  }
+  const delay = late
+    ? (index % 4) * THUMB_BLOOM.stagger
+    : THUMB_BLOOM.enterLead + index * THUMB_BLOOM.stagger;
+  return {
+    delay,
+    flower: THUMB_BLOOM.flower,
+    text: THUMB_BLOOM.text,
+    textDelay: delay + THUMB_BLOOM.flower,
+  };
+}

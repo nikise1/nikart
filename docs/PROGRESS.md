@@ -158,6 +158,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-08 — A refresh no longer flashes the closed nav before the home menu opens.
 
+2026-12-07 — Thumbnail pictures bloom in from the right edge, then their labels wipe open from the picture the way nav labels unmask.
+
 ---
 
 ## Migration record

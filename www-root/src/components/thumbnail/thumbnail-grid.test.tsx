@@ -62,6 +62,7 @@ describe("ThumbnailGrid", () => {
       "href",
       "/en/config/language",
     );
+    expect(screen.getByRole("list")).toHaveClass("ml-auto", "w-max");
   });
 
   it("drops the flash lizard from the menu on a touch device", () => {
