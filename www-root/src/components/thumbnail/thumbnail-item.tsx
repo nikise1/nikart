@@ -11,8 +11,8 @@ import type { DataNode, Locale } from "@/lib/data/schema";
 import {
   THUMB_BLOOM,
   THUMB_BUD,
-  THUMB_FALLING_ATTR,
-  THUMB_FALL_EVENT,
+  THUMB_EXITING_ATTR,
+  THUMB_EXIT_EVENT,
   THUMB_OPEN,
   THUMB_TEXT_CLIP_HIDDEN,
   THUMB_TEXT_CLIP_SHOWN,
@@ -108,7 +108,7 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
     );
   };
 
-  const playFall = (onComplete?: () => void) => {
+  const playFade = (onComplete?: () => void) => {
     const row = ref.current;
     const motion = thumbExit(prefersReducedMotion());
     labelLiveRef.current = false;
@@ -120,12 +120,9 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
     openRef.current = false;
     stop();
     gsap.to(row, {
-      y: motion.y,
-      rotation: motion.rotation,
       opacity: motion.opacity,
       duration: motion.duration,
-      ease: THUMB_BLOOM.fallEase,
-      transformOrigin: "100% 0%",
+      ease: THUMB_BLOOM.fadeEase,
       overwrite: true,
       ...(onComplete ? { onComplete } : {}),
     });
@@ -137,9 +134,9 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
     }
     if (prefersReducedMotion()) return;
     event.preventDefault();
-    if (document.documentElement.hasAttribute(THUMB_FALLING_ATTR)) return;
-    document.documentElement.setAttribute(THUMB_FALLING_ATTR, "");
-    window.dispatchEvent(new CustomEvent(THUMB_FALL_EVENT, { detail: { href } }));
+    if (document.documentElement.hasAttribute(THUMB_EXITING_ATTR)) return;
+    document.documentElement.setAttribute(THUMB_EXITING_ATTR, "");
+    window.dispatchEvent(new CustomEvent(THUMB_EXIT_EVENT, { detail: { href } }));
   };
 
   useGSAP(
@@ -179,16 +176,16 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
 
           const left = !entry.isIntersecting || (falling && ratio <= THUMB_BLOOM.exitRatio);
           if (openRef.current && left) {
-            playFall();
+            playFade();
           }
         },
         { threshold: [0.01, THUMB_BLOOM.exitRatio] },
       );
 
-      const onFall = (event: Event) => {
+      const onExit = (event: Event) => {
         const detail = (event as CustomEvent<{ href?: string }>).detail;
         const path = href.startsWith(`/${locale}/`) ? href.slice(locale.length + 1) : href;
-        playFall(
+        playFade(
           detail?.href === href
             ? () => {
                 router.push(path, { transitionTypes: ["nav-forward"] });
@@ -198,12 +195,12 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
       };
 
       observer.observe(itemEl);
-      window.addEventListener(THUMB_FALL_EVENT, onFall);
+      window.addEventListener(THUMB_EXIT_EVENT, onExit);
 
       return () => {
         observer.disconnect();
-        window.removeEventListener(THUMB_FALL_EVENT, onFall);
-        document.documentElement.removeAttribute(THUMB_FALLING_ATTR);
+        window.removeEventListener(THUMB_EXIT_EVENT, onExit);
+        document.documentElement.removeAttribute(THUMB_EXITING_ATTR);
         openRef.current = false;
         labelLiveRef.current = false;
       };

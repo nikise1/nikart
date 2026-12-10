@@ -170,6 +170,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-08 — Clicking a thumbnail drops the icons a little and fades them out, then opens the page.
 
+2026-12-10 — Leaving or clicking a thumbnail fades the row out in 0.333s, the same length as the thumbnail tween before the bloom.
+
 ---
 
 ## Migration record

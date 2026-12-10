@@ -5,7 +5,7 @@ import type { DataNode } from "@/lib/data/schema";
 import {
   THUMB_BLOOM,
   THUMB_BUD,
-  THUMB_FALLING_ATTR,
+  THUMB_EXITING_ATTR,
   THUMB_OPEN,
   THUMB_TEXT_CLIP_HIDDEN,
   THUMB_TEXT_CLIP_SHOWN,
@@ -108,7 +108,7 @@ describe("ThumbnailItem", () => {
     gsapSet.mockClear();
     gsapKill.mockClear();
     routerPush.mockClear();
-    document.documentElement.removeAttribute(THUMB_FALLING_ATTR);
+    document.documentElement.removeAttribute(THUMB_EXITING_ATTR);
     vi.stubGlobal("IntersectionObserver", MockObserver as unknown as typeof IntersectionObserver);
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: reduceMotion && query === "(prefers-reduced-motion: reduce)",
@@ -188,7 +188,7 @@ describe("ThumbnailItem", () => {
     );
   });
 
-  it("drops the row and fades it when it leaves the view", () => {
+  it("fades the row when it leaves the view", () => {
     renderItem();
     gsapTo.mockClear();
 
@@ -209,29 +209,32 @@ describe("ThumbnailItem", () => {
     expect(gsapTo).toHaveBeenCalledWith(
       row,
       expect.objectContaining({
-        y: motion.y,
-        rotation: motion.rotation,
         opacity: 0,
         duration: motion.duration,
-        ease: THUMB_BLOOM.fallEase,
+        ease: THUMB_BLOOM.fadeEase,
       }),
     );
-    expect(motion.duration).toBeLessThan(THUMB_BLOOM.flower);
+    const tween = gsapTo.mock.calls.find((call) => call[1]?.opacity === 0)?.[1];
+    expect(tween).not.toHaveProperty("y");
+    expect(tween).not.toHaveProperty("rotation");
+    expect(motion.duration).toBe(0.333);
   });
 
-  it("plays the drop on click, then opens the thumbnail", () => {
+  it("fades on click, then opens the thumbnail", () => {
     renderItem();
     gsapTo.mockClear();
 
     fireEvent.click(screen.getByRole("link", { name: /Spark/ }));
 
-    const fall = gsapTo.mock.calls.find((call) => call[1]?.opacity === 0);
-    expect(fall?.[1]).toMatchObject({
-      y: THUMB_BLOOM.fall,
+    const fade = gsapTo.mock.calls.find((call) => call[1]?.opacity === 0);
+    expect(fade?.[1]).toMatchObject({
       opacity: 0,
       duration: THUMB_BLOOM.fadeOut,
+      ease: THUMB_BLOOM.fadeEase,
     });
-    fall?.[1].onComplete();
+    expect(fade?.[1]).not.toHaveProperty("y");
+    expect(fade?.[1]).not.toHaveProperty("rotation");
+    fade?.[1].onComplete();
     expect(routerPush).toHaveBeenCalledWith("/art/install/spark", {
       transitionTypes: ["nav-forward"],
     });

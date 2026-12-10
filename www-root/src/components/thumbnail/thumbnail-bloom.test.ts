@@ -39,19 +39,16 @@ describe("thumbMotion", () => {
 });
 
 describe("thumbExit", () => {
-  it("drops the row a little and fades it faster than the bloom", () => {
+  it("fades the row in the same time as the thumbnail tween before the bloom", () => {
     const exit = thumbExit();
 
-    expect(exit.y).toBe(THUMB_BLOOM.fall);
-    expect(exit.y).toBeGreaterThan(0);
-    expect(exit.rotation).toBe(THUMB_BLOOM.fallTilt);
-    expect(exit.opacity).toBe(0);
+    expect(exit).toEqual({ opacity: 0, duration: 0.333 });
     expect(exit.duration).toBe(THUMB_BLOOM.fadeOut);
-    expect(exit.duration).toBeLessThan(THUMB_BLOOM.flower);
+    expect(THUMB_BLOOM.fadeEase).toBe("quad.in");
   });
 
   it("skips the motion when the viewer prefers reduced motion", () => {
-    expect(thumbExit(true)).toEqual({ y: 0, rotation: 0, opacity: 1, duration: 0 });
+    expect(thumbExit(true)).toEqual({ opacity: 1, duration: 0 });
   });
 });
 
