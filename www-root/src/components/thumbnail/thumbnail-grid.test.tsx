@@ -14,6 +14,10 @@ vi.mock("@/lib/gsap", () => ({
   useGSAP: () => {},
 }));
 
+vi.mock("@/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => (
     <a href={href}>{children}</a>
@@ -62,6 +66,7 @@ describe("ThumbnailGrid", () => {
       "href",
       "/en/config/language",
     );
+    expect(screen.getByRole("list")).toHaveClass("ml-auto", "w-max");
   });
 
   it("drops the flash lizard from the menu on a touch device", () => {
