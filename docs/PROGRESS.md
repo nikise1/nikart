@@ -154,15 +154,15 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-07 — Just before the curl stops, the nav bars grow from a dot at the centre of the head into the three bars.
 
-2026-12-07 — Reopening the nav runs that bar morph backwards, twice as fast, while the head is still shut.
-
-2026-12-08 — A refresh no longer flashes the closed nav before the home menu opens.
-
 2026-12-07 — Thumbnail pictures bloom in from the right edge, then their labels wipe open from the picture the way nav labels unmask.
+
+2026-12-07 — Reopening the nav runs that bar morph backwards, twice as fast, while the head is still shut.
 
 2026-12-08 — Thumbnail blooms and label wipes are a little shorter, and the gap between rows is a little longer.
 
 2026-12-08 — A thumbnail that leaves the screen shuts its label and folds the picture back to the edge, in about half the entrance time.
+
+2026-12-08 — A refresh no longer flashes the closed nav before the home menu opens.
 
 2026-12-08 — Thumbnail icons sit small on the page, then grow to full size.
 
