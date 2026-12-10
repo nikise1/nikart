@@ -68,7 +68,7 @@ describe("thumbEntranceCss", () => {
     );
     expect(css).toContain(`opacity:${THUMB_BUD.opacity}`);
     expect(THUMB_BUD.opacity).toBe(0);
-    expect(THUMB_BUD.scale).toBeLessThan(1);
+    expect(THUMB_BUD.scale).toBe(0.12);
     expect(css).toContain(`clip-path:${THUMB_TEXT_CLIP_HIDDEN}`);
   });
 });

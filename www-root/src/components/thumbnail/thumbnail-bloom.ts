@@ -34,7 +34,7 @@ export const THUMB_BLOOM = {
 export const THUMB_BUD = {
   x: 0,
   y: 6,
-  scale: 0.24,
+  scale: 0.12,
   rotation: 10,
   opacity: 0,
   transformOrigin: "100% 50%",

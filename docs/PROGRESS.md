@@ -172,6 +172,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-10 — Leaving or clicking a thumbnail fades the row out in 0.333s, the same length as the thumbnail tween before the bloom.
 
+2026-12-10 — Thumbnail pictures start at a smaller scale before they bloom to full size.
+
 ---
 
 ## Migration record
