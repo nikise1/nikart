@@ -38,7 +38,6 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
   const labelRef = useRef<HTMLSpanElement>(null);
   const openRef = useRef(false);
   const labelLiveRef = useRef(false);
-  const lastRatioRef = useRef(-1);
   const router = useRouter();
   const title = localize(item.title, locale);
 
@@ -164,22 +163,19 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
               : entry.isIntersecting
                 ? 1
                 : 0;
-          const previous = lastRatioRef.current;
-          lastRatioRef.current = ratio;
-          const falling = previous >= 0 && ratio < previous;
+          const inView = entry.isIntersecting && ratio >= THUMB_BLOOM.viewRatio;
 
-          if (entry.isIntersecting && !openRef.current && !falling) {
+          if (inView && !openRef.current) {
             openRef.current = true;
             playBloom(enteredLate(mountedAt, performance.now()));
             return;
           }
 
-          const left = !entry.isIntersecting || (falling && ratio <= THUMB_BLOOM.exitRatio);
-          if (openRef.current && left) {
+          if (!inView && openRef.current) {
             playFade();
           }
         },
-        { threshold: [0.01, THUMB_BLOOM.exitRatio] },
+        { threshold: THUMB_BLOOM.viewRatio },
       );
 
       const onExit = (event: Event) => {

@@ -174,6 +174,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-12-10 — Thumbnail pictures start at a smaller scale before they bloom to full size.
 
+2026-12-16 — A thumbnail row blooms once half of it is in view and folds when less than half is, instead of waiting for nearly its whole height.
+
 ---
 
 ## Migration record

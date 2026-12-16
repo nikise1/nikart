@@ -18,11 +18,8 @@ export const THUMB_BLOOM = {
    */
   fadeOut: 0.333,
   fadeEase: "quad.in",
-  /**
-   * Fold as soon as the row begins to leave. The label sits in the middle
-   * of the row, so a later cutoff hides the wipe above the page.
-   */
-  exitRatio: 0.88,
+  /** Share of the row that must be in view. Below it the row folds; at or above it the row blooms. */
+  viewRatio: 0.5,
   /** First observer callbacks of a freshly mounted list. Later ones scrolled in. */
   cascadeGraceMs: 450,
 } as const;

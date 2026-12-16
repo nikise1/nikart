@@ -22,6 +22,7 @@ const gsapKill = vi.hoisted(() => vi.fn());
 const observers = vi.hoisted(() => [] as MockObserver[]);
 let reduceMotion = false;
 let offsetParent: Element | null = document.body;
+let observeInView = true;
 
 class MockObserver {
   callback: IntersectionObserverCallback;
@@ -30,6 +31,7 @@ class MockObserver {
     observers.push(this);
   }
   observe = (target: Element): void => {
+    if (!observeInView) return;
     this.callback(
       [{ isIntersecting: true, target } as unknown as IntersectionObserverEntry],
       this as never,
@@ -88,6 +90,20 @@ const item: DataNode = {
   title: { en: "Spark", es: "Chispa" },
 };
 
+function report(intersectionRatio: number) {
+  const target = document.querySelector("[data-component='ThumbnailItem']");
+  observers[0]?.callback(
+    [
+      {
+        isIntersecting: intersectionRatio > 0,
+        intersectionRatio,
+        target,
+      } as unknown as IntersectionObserverEntry,
+    ],
+    observers[0] as never,
+  );
+}
+
 function renderItem(index = 2) {
   return render(
     <ThumbnailItem item={item} locale="en" href="/en/art/install/spark" index={index} />,
@@ -102,6 +118,7 @@ describe("ThumbnailItem", () => {
   beforeEach(() => {
     reduceMotion = false;
     offsetParent = document.body;
+    observeInView = true;
     observers.length = 0;
     gsapFromTo.mockClear();
     gsapTo.mockClear();
@@ -188,21 +205,11 @@ describe("ThumbnailItem", () => {
     );
   });
 
-  it("fades the row when it leaves the view", () => {
+  it("fades the row when less than half of it is in view", () => {
     renderItem();
     gsapTo.mockClear();
 
-    const itemEl = document.querySelector("[data-component='ThumbnailItem']");
-    observers[0]?.callback(
-      [
-        {
-          isIntersecting: true,
-          intersectionRatio: THUMB_BLOOM.exitRatio,
-          target: itemEl,
-        } as unknown as IntersectionObserverEntry,
-      ],
-      observers[0] as never,
-    );
+    report(THUMB_BLOOM.viewRatio - 0.01);
 
     const motion = thumbExit();
     const row = document.querySelector("[data-component='ThumbnailItem']");
@@ -218,6 +225,35 @@ describe("ThumbnailItem", () => {
     expect(tween).not.toHaveProperty("y");
     expect(tween).not.toHaveProperty("rotation");
     expect(motion.duration).toBe(0.333);
+  });
+
+  it("waits for half the row before it blooms", () => {
+    observeInView = false;
+    renderItem();
+
+    report(0.3);
+    expect(gsapFromTo).not.toHaveBeenCalled();
+
+    report(THUMB_BLOOM.viewRatio);
+    expect(gsapFromTo).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ ...THUMB_BUD }),
+      expect.objectContaining({ ...THUMB_OPEN }),
+    );
+  });
+
+  it("blooms again once half of a folded row is back in view", () => {
+    renderItem();
+    report(0.3);
+    gsapFromTo.mockClear();
+
+    report(0.6);
+
+    expect(gsapFromTo).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ ...THUMB_BUD }),
+      expect.objectContaining({ ...THUMB_OPEN }),
+    );
   });
 
   it("fades on click, then opens the thumbnail", () => {
