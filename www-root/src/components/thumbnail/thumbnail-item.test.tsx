@@ -205,7 +205,7 @@ describe("ThumbnailItem", () => {
     );
   });
 
-  it("fades the row when less than half of it is in view", () => {
+  it("fades the row when less than a quarter of it is in view", () => {
     renderItem();
     gsapTo.mockClear();
 
@@ -227,11 +227,11 @@ describe("ThumbnailItem", () => {
     expect(motion.duration).toBe(0.333);
   });
 
-  it("waits for half the row before it blooms", () => {
+  it("waits for a quarter of the row before it blooms", () => {
     observeInView = false;
     renderItem();
 
-    report(0.3);
+    report(0.2);
     expect(gsapFromTo).not.toHaveBeenCalled();
 
     report(THUMB_BLOOM.viewRatio);
@@ -242,9 +242,9 @@ describe("ThumbnailItem", () => {
     );
   });
 
-  it("blooms again once half of a folded row is back in view", () => {
+  it("blooms again once a quarter of a folded row is back in view", () => {
     renderItem();
-    report(0.3);
+    report(0.2);
     gsapFromTo.mockClear();
 
     report(0.6);
