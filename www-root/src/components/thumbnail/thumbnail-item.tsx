@@ -216,7 +216,7 @@ export function ThumbnailItem({ item, locale, href, index }: ThumbnailItemProps)
           <span
             ref={labelRef}
             data-thumb="label"
-            className="w-max max-w-full text-right text-sm text-[#1C6B00] transition-[color,text-shadow] duration-300 group-hover:text-[#4F3E2D] group-hover:[text-shadow:0_0_2px_#cc813a]"
+            className="w-max max-w-full text-right text-sm text-[#165600] transition-[color,text-shadow] duration-300 group-hover:text-[#3F3224] group-hover:[text-shadow:0_0_2px_#cc813a]"
           >
             {title}
           </span>
