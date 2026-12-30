@@ -130,6 +130,14 @@ Add new work in this section. The decisions log at the bottom of this file cover
 
 2026-11-20 — The contact menu icon is the pencil sketch at 120×90, and the three contact photos stay the slideshow.
 
+2026-11-20 — IBS icon and slides use the higher-resolution originals.
+
+2026-11-20 — Replaced the other portfolio images that have a higher-resolution original in the same framing.
+
+2026-11-20 — Slideshow maxW and maxH are stored on each item in items.json, from the smallest slide, and the frame shrinks when the column is narrower.
+
+2026-11-20 — Vidzone slide 3 and seven Sketchbook slides use the higher-resolution originals that had different filenames.
+
 2026-11-20 — Pull requests run `npm run lint` and `npm run test:run` in `www-root` through the `Test` GitHub Actions workflow (#115).
 
 2026-11-20 — Article launch links show a willow leaf and a seed side by side so the two shapes can be compared.
@@ -175,6 +183,8 @@ Add new work in this section. The decisions log at the bottom of this file cover
 2026-12-10 — Thumbnail pictures start at a smaller scale before they bloom to full size.
 
 2026-12-16 — A thumbnail row blooms once a quarter of it is in view and folds when less than a quarter is, instead of waiting for nearly its whole height.
+
+2026-11-20 — Article launch links show a willow leaf and a seed side by side so the two shapes can be compared.
 
 ---
 
